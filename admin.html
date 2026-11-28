@@ -93,12 +93,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
       <!-- หมวดหมู่สินค้า -->
       <div class="bg-white rounded-2xl p-4 border shadow-sm">
-        <h3 class="font-bold text-sm mb-2 text-stone-700">หมวดหมู่สินค้า</h3>
-        <div class="flex gap-2">
-          <input id="newCategory" class="border rounded-xl p-2.5 flex-1 text-sm" placeholder="ชื่อหมวดหมู่ใหม่ เช่น ครัวซองต์">
-          <button id="btnAddCategory" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-5 text-sm font-semibold transition">เพิ่ม</button>
+        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-1 mb-2.5">
+          <h3 class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
+            <span>🏷️</span>
+            <span>หมวดหมู่สินค้า</span>
+          </h3>
+          <span class="text-xs text-stone-400">คลิกที่หมวดเพื่อกรอง หรือกดปุ่ม <b>+ เพิ่ม</b> บนหมวดนั้นเพื่อเพิ่มสินค้าใหม่</span>
         </div>
-        <div id="categoryList" class="flex flex-wrap gap-2 mt-3"></div>
+        <div class="flex gap-2">
+          <input id="newCategory" class="border rounded-xl p-2.5 flex-1 text-sm bg-white" placeholder="ชื่อหมวดหมู่ใหม่ เช่น ครัวซองต์ หรือ ขนมปัง">
+          <button id="btnAddCategory" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-5 text-sm font-bold transition cursor-pointer">
+            + เพิ่มหมวดหมู่
+          </button>
+        </div>
+        <div id="categoryList" class="flex flex-wrap gap-2 mt-3.5 items-center"></div>
       </div>
 
       <!-- QR รับเงินประจำร้าน -->
@@ -118,7 +126,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
       <!-- รายการสินค้า -->
       <div>
-        <h3 class="font-bold text-lg mb-2">รายการขนมทั้งหมด</h3>
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-lg" id="menuListHeading">รายการขนมทั้งหมด</h3>
+        </div>
         <div id="menuList" class="space-y-2"></div>
       </div>
     </section>
@@ -480,6 +490,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 let CURRENT_TAB = 'manage';
 let CURRENT_ADJ_TYPE = 'IN';
 let CURRENT_TX_TYPE = 'EXPENSE';
+let ADMIN_SELECTED_CAT = 'ทั้งหมด';
 
 let MENU = [], CATEGORIES = [], GROUPS = [], OPTIONS = [], CHANNEL_PRICES = {};
 let STOCKS = [], TRANSACTIONS = [];
@@ -487,6 +498,7 @@ let DRAFT_GROUPS = [];
 
 const money = n => '฿' + Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const active = v => v === true || String(v).toLowerCase() === 'true' || v === 1 || String(v) === '1';
+const normCat = s => String(s || '').trim().toLowerCase();
 
 function esc(s){
   return String(s??'').replace(/[&<>"']/g,c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -655,57 +667,139 @@ async function loadMenuData() {
 }
 
 function renderMenuManage() {
-  document.getElementById('menuList').innerHTML = MENU.map(p => {
-    const prices = (CHANNEL_PRICES && CHANNEL_PRICES[p.SKU]) || {};
-    const posPrice = prices.pos != null ? prices.pos : p.Price;
-    const delPrice = prices.delivery != null ? prices.delivery : posPrice;
-    const webPrice = prices.website != null ? prices.website : posPrice;
-    const hasCustomDel = prices.delivery != null && prices.delivery !== posPrice;
-    const hasCustomWeb = prices.website != null && prices.website !== posPrice;
+  const filteredMenu = ADMIN_SELECTED_CAT === 'ทั้งหมด'
+    ? MENU
+    : MENU.filter(p => normCat(p.Category) === normCat(ADMIN_SELECTED_CAT));
 
-    return `
-    <div class="bg-white rounded-2xl p-3.5 border shadow-sm flex items-center gap-3 hover:border-stone-300 transition">
-      <div class="w-16 h-16 rounded-xl bg-stone-100 overflow-hidden flex items-center justify-center shrink-0 border border-stone-200">
-        ${p.Image ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover">` : '<span class="text-2xl">🍰</span>'}
+  const headingEl = document.getElementById('menuListHeading');
+  if (headingEl) {
+    headingEl.innerHTML = ADMIN_SELECTED_CAT === 'ทั้งหมด'
+      ? `รายการขนมทั้งหมด <span class="text-xs font-normal text-stone-500">(${MENU.length} รายการ)</span>`
+      : `รายการขนมหมวด: <span class="text-[#536D1C] font-extrabold">${esc(ADMIN_SELECTED_CAT)}</span> <span class="text-xs font-normal text-stone-500">(${filteredMenu.length} รายการ)</span>`;
+  }
+
+  if (filteredMenu.length === 0) {
+    document.getElementById('menuList').innerHTML = `
+      <div class="bg-white rounded-2xl p-8 border border-dashed border-stone-300 text-center space-y-3">
+        <div class="text-4xl">🍰</div>
+        <div class="font-bold text-stone-800 text-base">
+          ${ADMIN_SELECTED_CAT === 'ทั้งหมด' ? 'ยังไม่มีสินค้าในระบบ' : `ยังไม่มีสินค้าในหมวด "${esc(ADMIN_SELECTED_CAT)}"`}
+        </div>
+        <p class="text-xs text-stone-500">
+          ${ADMIN_SELECTED_CAT === 'ทั้งหมด' ? 'กดปุ่มเพิ่มสินค้าใหม่ด้านบนเพื่อเริ่มต้น' : `คุณสามารถเพิ่มสินค้าลงในหมวด "${esc(ADMIN_SELECTED_CAT)}" ได้ทันที`}
+        </p>
+        <button type="button" onclick="openAddProduct('${escAttr(ADMIN_SELECTED_CAT === 'ทั้งหมด' ? '' : ADMIN_SELECTED_CAT)}')" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-sm cursor-pointer">
+          + เพิ่มสินค้า${ADMIN_SELECTED_CAT !== 'ทั้งหมด' ? 'ในหมวด ' + esc(ADMIN_SELECTED_CAT) : 'ใหม่'}
+        </button>
       </div>
-      <div class="flex-1 min-w-0">
-        <div class="font-bold text-stone-800 text-base leading-snug truncate">${esc(p.Name)}</div>
-        <div class="text-xs text-stone-500 mt-1 flex items-center gap-1.5 flex-wrap">
-          <span>หมวด: ${esc(p.Category)}</span> · 
-          <span class="inline-flex items-center gap-1.5 flex-wrap">
-            <span class="text-stone-800 font-bold bg-stone-100 px-2 py-0.5 rounded text-[11px]" title="ราคาหน้าร้าน">
-              🏪 ฿${posPrice}
+    `;
+  } else {
+    document.getElementById('menuList').innerHTML = filteredMenu.map(p => {
+      const prices = (CHANNEL_PRICES && CHANNEL_PRICES[p.SKU]) || {};
+      const posPrice = prices.pos != null ? prices.pos : p.Price;
+      const delPrice = prices.delivery != null ? prices.delivery : posPrice;
+      const webPrice = prices.website != null ? prices.website : posPrice;
+      const hasCustomDel = prices.delivery != null && prices.delivery !== posPrice;
+      const hasCustomWeb = prices.website != null && prices.website !== posPrice;
+
+      return `
+      <div class="bg-white rounded-2xl p-3.5 border shadow-sm flex items-center gap-3 hover:border-stone-300 transition">
+        <div class="w-16 h-16 rounded-xl bg-stone-100 overflow-hidden flex items-center justify-center shrink-0 border border-stone-200">
+          ${p.Image ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover">` : '<span class="text-2xl">🍰</span>'}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-stone-800 text-base leading-snug truncate">${esc(p.Name)}</div>
+          <div class="text-xs text-stone-500 mt-1 flex items-center gap-1.5 flex-wrap">
+            <span>หมวด: ${esc(p.Category)}</span> · 
+            <span class="inline-flex items-center gap-1.5 flex-wrap">
+              <span class="text-stone-800 font-bold bg-stone-100 px-2 py-0.5 rounded text-[11px]" title="ราคาหน้าร้าน">
+                🏪 ฿${posPrice}
+              </span>
+              <span class="${hasCustomDel ? 'text-orange-800 font-bold bg-orange-100 border border-orange-200' : 'text-stone-500 bg-stone-50'} px-2 py-0.5 rounded text-[11px]" title="ราคาเดลิเวอรี่">
+                🛵 ฿${delPrice}
+              </span>
+              <span class="${hasCustomWeb ? 'text-blue-800 font-bold bg-blue-100 border border-blue-200' : 'text-stone-500 bg-stone-50'} px-2 py-0.5 rounded text-[11px]" title="ราคาหน้าเว็บ">
+                🌐 ฿${webPrice}
+              </span>
             </span>
-            <span class="${hasCustomDel ? 'text-orange-800 font-bold bg-orange-100 border border-orange-200' : 'text-stone-500 bg-stone-50'} px-2 py-0.5 rounded text-[11px]" title="ราคาเดลิเวอรี่">
-              🛵 ฿${delPrice}
+            · <span class="${active(p.Active) ? 'text-green-600 font-bold' : 'text-stone-400'}">${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <label class="relative inline-flex items-center cursor-pointer select-none" title="${active(p.Active) ? 'คลิกเพื่อปิดขาย' : 'คลิกเพื่อเปิดขาย'}">
+            <input type="checkbox" ${active(p.Active) ? 'checked' : ''}
+              onchange="toggleProductActive('${escAttr(p.SKU)}', this.checked)"
+              class="sr-only peer">
+            <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8CB53F]"></div>
+            <span class="ml-2 text-xs font-semibold ${active(p.Active) ? 'text-green-700' : 'text-stone-400'} hidden sm:inline">
+              ${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}
             </span>
-            <span class="${hasCustomWeb ? 'text-blue-800 font-bold bg-blue-100 border border-blue-200' : 'text-stone-500 bg-stone-50'} px-2 py-0.5 rounded text-[11px]" title="ราคาหน้าเว็บ">
-              🌐 ฿${webPrice}
-            </span>
-          </span>
-          · <span class="${active(p.Active) ? 'text-green-600 font-bold' : 'text-stone-400'}">${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}</span>
+          </label>
+          <button class="border border-stone-300 hover:bg-stone-50 rounded-xl px-4 py-2 text-sm font-semibold transition cursor-pointer"
+            onclick="editProduct('${escAttr(p.SKU)}')">แก้ไข</button>
         </div>
       </div>
-      <div class="flex items-center gap-3 shrink-0">
-        <label class="relative inline-flex items-center cursor-pointer select-none" title="${active(p.Active) ? 'คลิกเพื่อปิดขาย' : 'คลิกเพื่อเปิดขาย'}">
-          <input type="checkbox" ${active(p.Active) ? 'checked' : ''}
-            onchange="toggleProductActive('${escAttr(p.SKU)}', this.checked)"
-            class="sr-only peer">
-          <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8CB53F]"></div>
-          <span class="ml-2 text-xs font-semibold ${active(p.Active) ? 'text-green-700' : 'text-stone-400'} hidden sm:inline">
-            ${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}
-          </span>
-        </label>
-        <button class="border border-stone-300 hover:bg-stone-50 rounded-xl px-4 py-2 text-sm font-semibold transition cursor-pointer"
-          onclick="editProduct('${escAttr(p.SKU)}')">แก้ไข</button>
-      </div>
-    </div>
-    `;
-  }).join('') || '<p class="text-stone-400 text-sm">ยังไม่มีสินค้า</p>';
+      `;
+    }).join('');
+  }
 
-  document.getElementById('categoryList').innerHTML = CATEGORIES.map(c => `
-    <span class="bg-stone-100 border text-stone-700 rounded-full px-3.5 py-1 text-xs font-semibold">${esc(c.Name)}</span>
-  `).join('');
+  // Render Category pills with interactive filter, item count, "+ เพิ่ม" button, and delete "✕" button
+  const isAllSelected = ADMIN_SELECTED_CAT === 'ทั้งหมด';
+  const allPill = `
+    <button type="button" onclick="filterAdminCategory('ทั้งหมด')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${isAllSelected ? 'bg-stone-900 text-white border-stone-900 shadow-sm font-bold' : 'bg-white text-stone-700 hover:bg-stone-50 border-stone-200'}">
+      <span>ทั้งหมด</span>
+      <span class="px-1.5 py-0.5 rounded-full text-[11px] ${isAllSelected ? 'bg-stone-700 text-stone-200' : 'bg-stone-100 text-stone-600'}">${MENU.length}</span>
+    </button>
+  `;
+
+  const catPills = CATEGORIES.map(c => {
+    const isSelected = normCat(c.Name) === normCat(ADMIN_SELECTED_CAT);
+    const count = MENU.filter(p => normCat(p.Category) === normCat(c.Name)).length;
+    return `
+      <div class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs transition cursor-pointer border ${isSelected ? 'bg-stone-900 text-white border-stone-900 shadow-sm' : 'bg-white text-stone-700 hover:bg-stone-50 border-stone-200'}"
+        onclick="filterAdminCategory('${escAttr(c.Name)}')">
+        <span class="font-semibold select-none">${esc(c.Name)}</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold ${isSelected ? 'bg-stone-700 text-stone-100' : 'bg-stone-100 text-stone-600'}">${count}</span>
+        <button type="button" title="เพิ่มสินค้าลงในหมวด ${escAttr(c.Name)}"
+          onclick="event.stopPropagation(); openAddProduct('${escAttr(c.Name)}')"
+          class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] transition cursor-pointer shadow-xs">
+          + เพิ่ม
+        </button>
+        <button type="button" title="ลบหมวดหมู่ ${escAttr(c.Name)}"
+          onclick="event.stopPropagation(); deleteCategory('${escAttr(c.CategoryID)}', '${escAttr(c.Name)}')"
+          class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs text-stone-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer">
+          &times;
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('categoryList').innerHTML = allPill + catPills;
+}
+
+function filterAdminCategory(cat) {
+  ADMIN_SELECTED_CAT = cat;
+  renderMenuManage();
+}
+
+async function deleteCategory(id, name) {
+  const inUse = MENU.filter(m => normCat(m.Category) === normCat(name)).length;
+  let msg = `ต้องการลบหมวดหมู่ "${name}" ใช่หรือไม่?`;
+  if (inUse > 0) {
+    msg = `หมวดหมู่ "${name}" มีสินค้าอยู่ ${inUse} รายการ ต้องการลบหมวดหมู่นี้หรือไม่? (สินค้าเดิมจะยังคงอยู่ในระบบ)`;
+  }
+  if (!confirm(msg)) return;
+
+  try {
+    const { error } = await db.from('categories').delete().eq('id', id);
+    if (error) throw error;
+    if (normCat(ADMIN_SELECTED_CAT) === normCat(name)) {
+      ADMIN_SELECTED_CAT = 'ทั้งหมด';
+    }
+    await loadMenuData();
+  } catch (e) {
+    alert('ลบไม่สำเร็จ: ' + (e.message || e));
+  }
 }
 
 async function toggleProductActive(sku, isChecked) {
@@ -725,9 +819,20 @@ async function toggleProductActive(sku, isChecked) {
 }
 
 function fillCategories(selected) {
-  document.getElementById('pCategory').innerHTML = CATEGORIES
-    .filter(c => active(c.Active))
-    .map(c => `<option ${c.Name === selected ? 'selected' : ''}>${esc(c.Name)}</option>`).join('');
+  const sNorm = normCat(selected);
+  const sel = document.getElementById('pCategory');
+  if (!sel) return;
+  const activeCats = CATEGORIES.filter(c => active(c.Active));
+  const exists = activeCats.some(c => normCat(c.Name) === sNorm);
+
+  let html = activeCats.map(c => `
+    <option value="${escAttr(c.Name)}" ${normCat(c.Name) === sNorm ? 'selected' : ''}>${esc(c.Name)}</option>
+  `).join('');
+
+  if (selected && !exists) {
+    html = `<option value="${escAttr(selected)}" selected>${esc(selected)}</option>` + html;
+  }
+  sel.innerHTML = html;
 }
 
 function groupsFor(sku) {
@@ -737,8 +842,11 @@ function optionsFor(g) {
   return OPTIONS.filter(o => String(o.GroupID) === String(g.GroupID) && active(o.Active)).sort((a,b)=>a.SortOrder-b.SortOrder);
 }
 
-document.getElementById('btnAddProduct').onclick = () => {
-  document.getElementById('productModalTitle').textContent = 'เพิ่มสินค้า';
+function openAddProduct(preselectedCat = '') {
+  const targetCat = preselectedCat || (ADMIN_SELECTED_CAT !== 'ทั้งหมด' ? ADMIN_SELECTED_CAT : '');
+  document.getElementById('productModalTitle').textContent = targetCat 
+    ? `เพิ่มสินค้า (หมวด: ${targetCat})` 
+    : 'เพิ่มสินค้า';
   ['editSku', 'pName', 'pLang', 'pPrice', 'pPriceDelivery', 'pPriceWebsite'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
@@ -747,9 +855,13 @@ document.getElementById('btnAddProduct').onclick = () => {
   document.getElementById('pImageFile').value = '';
   document.getElementById('pPreview').classList.add('hidden');
   DRAFT_GROUPS = [];
-  fillCategories('');
+  fillCategories(targetCat);
   renderGroupsEditor('');
   openModal('productModal');
+}
+
+document.getElementById('btnAddProduct').onclick = () => {
+  openAddProduct(ADMIN_SELECTED_CAT !== 'ทั้งหมด' ? ADMIN_SELECTED_CAT : '');
 };
 
 function editProduct(sku) {
@@ -931,6 +1043,7 @@ document.getElementById('btnAddCategory').onclick = async () => {
     const id = 'CAT' + Math.random().toString(36).substring(2, 8).toUpperCase();
     await db.from('categories').insert({ id: id, name: name, active: true, sort_order: CATEGORIES.length + 1 });
     document.getElementById('newCategory').value = '';
+    ADMIN_SELECTED_CAT = name;
     await loadMenuData();
   } catch (e) {
     alert(e.message);
