@@ -60,9 +60,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
   </header>
 
-  <!-- Navigation Bar รวม 5 เมนูหลัก -->
+  <!-- Navigation Bar รวม 6 เมนูหลัก -->
   <nav class="sticky top-[56px] z-20 bg-white border-b flex gap-1 p-2 px-4 shadow-sm overflow-x-auto">
-    <button class="admin-nav bg-[#A8C64A] rounded-xl px-4 py-2 text-sm font-bold shrink-0" data-tab="manage">
+    <button class="admin-nav bg-[#A8C64A] rounded-xl px-4 py-2 text-sm font-bold shrink-0 text-[#171716]" data-tab="manage">
       🍰 จัดการเมนู
     </button>
     <button class="admin-nav rounded-xl px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 shrink-0" data-tab="summary">
@@ -77,16 +77,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <button class="admin-nav rounded-xl px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 shrink-0" data-tab="accounting">
       📊 บัญชีรายรับ-รายจ่าย
     </button>
+    <button class="admin-nav rounded-xl px-4 py-2 text-sm text-stone-600 hover:bg-stone-100 shrink-0" data-tab="settings">
+      ⚙️ ตั้งค่าร้านค้า (Settings)
+    </button>
   </nav>
 
   <main class="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
 
-    <!-- 1. แถบจัดการเมนู & QR ร้าน -->
+    <!-- 1. แถบจัดการเมนู & หมวดหมู่ -->
     <section id="tab-manage" class="tab-content space-y-4">
       <div class="flex justify-between items-center">
         <div>
           <h2 class="text-2xl font-bold">จัดการเมนูและหมวดหมู่</h2>
-          <p class="text-xs text-stone-500">เพิ่ม/แก้ไขรายการขนม รูปภาพ และ QR PromptPay รับเงิน</p>
+          <p class="text-xs text-stone-500">เพิ่ม/แก้ไขรายการขนม หมวดหมู่สินค้า และตัวเลือกสินค้า</p>
         </div>
         <button id="btnAddProduct" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
           + เพิ่มสินค้าใหม่
@@ -109,21 +112,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
           </button>
         </div>
         <div id="categoryList" class="flex flex-wrap gap-2 mt-3.5 items-center"></div>
-      </div>
-
-      <!-- QR รับเงินประจำร้าน -->
-      <div class="bg-white rounded-2xl p-4 border shadow-sm">
-        <h3 class="font-bold text-sm mb-1 text-stone-700">QR รับชำระเงินประจำร้าน (PromptPay)</h3>
-        <p class="text-xs text-stone-500 mb-3">รูป QR นี้จะแสดงบนหน้าคิดเงินเมื่อลูกค้าเลือกชำระด้วย QR Code</p>
-        <div class="flex flex-col sm:flex-row gap-4 items-center">
-          <img id="qrPreview" class="max-h-40 border rounded-xl p-2 object-contain hidden" alt="QR ร้าน">
-          <div class="flex-1 w-full space-y-2">
-            <input id="qrFile" type="file" accept="image/png,image/jpeg,image/webp" class="w-full border rounded-xl p-2 text-sm">
-            <button id="btnSaveQr" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-5 py-2.5 text-sm font-semibold transition">
-              บันทึกรูป QR
-            </button>
-          </div>
-        </div>
       </div>
 
       <!-- รายการสินค้า -->
@@ -276,6 +264,88 @@ button:disabled{opacity:.5;cursor:not-allowed}
             <tr><td colspan="6" class="py-6 text-center text-stone-400">กำลังโหลดรายการธุรกรรม...</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 6. แถบตั้งค่าร้านค้า & QR Code (Settings) -->
+    <section id="tab-settings" class="tab-content hidden space-y-5">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-2xl font-bold">⚙️ ตั้งค่าร้านค้าและแอปพลิเคชัน (Settings)</h2>
+          <p class="text-xs text-stone-500">จัดการ QR Code รับชำระเงินประจำร้าน และข้อมูลติดต่อของร้าน</p>
+        </div>
+      </div>
+
+      <!-- 1. การ์ดจัดการ QR Code รับชำระเงินประจำร้าน -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border shadow-sm">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-2xl">📱</span>
+          <div>
+            <h3 class="font-bold text-base text-stone-900">QR รับชำระเงินประจำร้าน (PromptPay / TrueMoney)</h3>
+            <p class="text-xs text-stone-500">รูป QR นี้จะแสดงบนหน้าคิดเงินเมื่อลูกค้าสั่งซื้อและเลือกชำระเงินออนไลน์</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6 items-center mt-4 pt-4 border-t border-stone-100">
+          <!-- รูปแสดงตัวอย่าง QR ปัจจุบัน -->
+          <div class="flex flex-col items-center justify-center p-3 bg-stone-50 rounded-2xl border border-stone-200 text-center min-h-[220px]">
+            <span class="text-xs font-semibold text-stone-500 mb-2">QR ที่ใช้งานอยู่ปัจจุบัน</span>
+            <img id="qrPreview" class="max-h-56 w-auto object-contain rounded-xl border border-stone-200 bg-white p-2 shadow-xs hidden" alt="QR ประจำร้าน">
+            <div id="qrEmptyNotice" class="text-xs text-stone-400 py-8 text-center hidden">
+              <span>ยังไม่มีรูป QR ในระบบ</span>
+            </div>
+          </div>
+
+          <!-- แบบฟอร์มอัปโหลดรูป QR ใหม่ -->
+          <div class="space-y-4">
+            <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3 text-xs leading-relaxed">
+              💡 <b>คำแนะนำ:</b> แนะนำให้ใช้รูปภาพ QR PromptPay หรือบัญชีธนาคารที่มีชื่อร้านชัดเจน ระบบจะบีบอัดขนาดภาพให้โหลดเร็วอัตโนมัติ
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1.5">เลือกไฟล์รูป QR ใหม่ (PNG, JPG, WEBP)</label>
+              <input id="qrFile" type="file" accept="image/png,image/jpeg,image/webp" class="w-full border rounded-xl p-2.5 text-sm bg-white cursor-pointer file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-800 file:text-white hover:file:bg-stone-700">
+            </div>
+
+            <button id="btnSaveQr" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-6 py-3 text-sm font-bold transition shadow-sm cursor-pointer flex items-center justify-center gap-2">
+              <span>💾</span>
+              <span>บันทึกรูป QR ประจำร้าน</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. การ์ดข้อมูลร้านค้าและ LINE OA -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border shadow-sm">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-2xl">🏪</span>
+          <div>
+            <h3 class="font-bold text-base text-stone-900">ข้อมูลร้านค้าและช่องทางติดต่อ</h3>
+            <p class="text-xs text-stone-500">สำหรับแสดงบนหน้าบิลและปุ่มส่งสลิปของลูกค้า</p>
+          </div>
+        </div>
+
+        <div class="space-y-3.5 max-w-xl">
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">ชื่อร้าน (Shop Name)</label>
+            <input id="setShopName" class="w-full border rounded-xl p-2.5 text-sm bg-white" placeholder="เช่น Lapoire Homemade Desserts">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">ลิงก์ LINE Official Account สำหรับรับสลิป</label>
+            <input id="setLineOA" class="w-full border rounded-xl p-2.5 text-sm bg-white" placeholder="เช่น https://line.me/R/ti/p/@lapoire">
+            <span class="text-[11px] text-stone-400 mt-1 block">เมื่อลูกค้ากดปุ่ม "ส่งสลิปให้ร้านทาง LINE OA" ในหน้าคิดเงิน ระบบจะเปิดลิงก์นี้</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">เบอร์โทรศัพท์ร้าน</label>
+            <input id="setShopPhone" type="tel" class="w-full border rounded-xl p-2.5 text-sm bg-white" placeholder="เช่น 08X-XXX-XXXX">
+          </div>
+
+          <button id="btnSaveShopSettings" onclick="saveShopSettings()" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl px-6 py-2.5 text-sm font-bold transition shadow-sm cursor-pointer">
+            บันทึกข้อมูลร้านค้า
+          </button>
+        </div>
       </div>
     </section>
 
@@ -574,6 +644,7 @@ document.querySelectorAll('.admin-nav').forEach(btn => {
     if (CURRENT_TAB === 'history') loadOrdersHistory();
     if (CURRENT_TAB === 'stock') loadStocks();
     if (CURRENT_TAB === 'accounting') loadAccounting();
+    if (CURRENT_TAB === 'settings') loadAppSettings();
   };
 });
 
@@ -660,11 +731,7 @@ async function loadMenuData() {
     CHANNEL_PRICES = {};
   }
 
-  if (settings.QRImage) {
-    document.getElementById('qrPreview').src = settings.QRImage;
-    document.getElementById('qrPreview').classList.remove('hidden');
-  }
-
+  loadAppSettings();
   renderMenuManage();
 }
 
@@ -1067,6 +1134,71 @@ document.getElementById('btnAddCategory').onclick = async () => {
   }
 };
 
+/* ========================================================
+   SETTINGS & APP CONFIGURATION
+======================================================== */
+async function loadAppSettings() {
+  if (!db) return;
+  try {
+    const { data } = await db.from('settings').select('*');
+    const settings = {};
+    (data || []).forEach(r => settings[r.key] = r.value);
+
+    const qrImg = document.getElementById('qrPreview');
+    const qrNotice = document.getElementById('qrEmptyNotice');
+    if (qrImg) {
+      if (settings.QRImage && String(settings.QRImage).trim()) {
+        qrImg.src = settings.QRImage;
+        qrImg.classList.remove('hidden');
+        if (qrNotice) qrNotice.classList.add('hidden');
+      } else {
+        qrImg.classList.add('hidden');
+        if (qrNotice) qrNotice.classList.remove('hidden');
+      }
+    }
+
+    if (document.getElementById('setShopName')) {
+      document.getElementById('setShopName').value = settings.ShopName || 'Lapoire';
+    }
+    if (document.getElementById('setLineOA')) {
+      document.getElementById('setLineOA').value = settings.LineOA || '';
+    }
+    if (document.getElementById('setShopPhone')) {
+      document.getElementById('setShopPhone').value = settings.ShopPhone || '';
+    }
+  } catch(e) {
+    console.error('loadAppSettings error:', e);
+  }
+}
+
+async function saveShopSettings() {
+  if (!db) return;
+  const btn = document.getElementById('btnSaveShopSettings');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังบันทึก...';
+  }
+  try {
+    const name = document.getElementById('setShopName')?.value?.trim() || '';
+    const line = document.getElementById('setLineOA')?.value?.trim() || '';
+    const phone = document.getElementById('setShopPhone')?.value?.trim() || '';
+
+    await Promise.all([
+      db.from('settings').upsert({ key: 'ShopName', value: name }),
+      db.from('settings').upsert({ key: 'LineOA', value: line }),
+      db.from('settings').upsert({ key: 'ShopPhone', value: phone })
+    ]);
+    alert('บันทึกข้อมูลร้านค้าเรียบร้อยแล้ว');
+  } catch(e) {
+    alert('เกิดข้อผิดพลาด: ' + (e.message || e));
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'บันทึกข้อมูลร้านค้า';
+    }
+  }
+}
+
 document.getElementById('btnSaveQr').onclick = async () => {
   const f = document.getElementById('qrFile').files[0];
   if (!f) return alert('กรุณาเลือกไฟล์รูป QR ก่อน');
@@ -1077,14 +1209,19 @@ document.getElementById('btnSaveQr').onclick = async () => {
     const compressed = await compressImage(f, 800, 800, 0.85);
     const { error } = await db.from('settings').upsert({ key: 'QRImage', value: compressed });
     if (error) throw error;
-    document.getElementById('qrPreview').src = compressed;
-    document.getElementById('qrPreview').classList.remove('hidden');
+    const qrImg = document.getElementById('qrPreview');
+    const qrNotice = document.getElementById('qrEmptyNotice');
+    if (qrImg) {
+      qrImg.src = compressed;
+      qrImg.classList.remove('hidden');
+    }
+    if (qrNotice) qrNotice.classList.add('hidden');
     alert('บันทึกรูป QR ประจำร้านเรียบร้อยแล้ว');
   } catch (e) {
     alert('เกิดข้อผิดพลาด: ' + (e.message || e));
   } finally {
     btn.disabled = false;
-    btn.textContent = 'บันทึกรูป QR';
+    btn.textContent = 'บันทึกรูป QR ประจำร้าน';
   }
 };
 
