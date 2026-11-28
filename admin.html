@@ -225,8 +225,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
               <th class="pb-3 font-semibold">ชื่อรายการ</th>
               <th class="pb-3 font-semibold">SKU ผูกเมนู</th>
               <th class="pb-3 font-semibold">หมวดหมู่</th>
-              <th class="pb-3 font-semibold text-right">คงเหลือ</th>
-              <th class="pb-3 font-semibold text-right">จุดเตือนขั้นต่ำ</th>
+              <th class="pb-3 font-semibold text-right">คงเหลือ / สถานะ</th>
+              <th class="pb-3 font-semibold text-right">เตือนต่ำ / วันที่เข้าสต็อก</th>
               <th class="pb-3 font-semibold text-right">ต้นทุน/หน่วย</th>
               <th class="pb-3 font-semibold text-center">จัดการ</th>
             </tr>
@@ -515,7 +515,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
     </div>
 
-    <div class="grid grid-cols-3 gap-2 mb-2.5">
+    <!-- ส่วนสำหรับสต็อกทั่วไป (วัตถุดิบ, ขนม, บรรจุภัณฑ์ ฯลฯ ที่ต้องนับจำนวน) -->
+    <div id="stockQtySection" class="grid grid-cols-3 gap-2 mb-2.5">
       <div>
         <label class="text-xs font-semibold text-stone-600">จำนวนคงเหลือ</label>
         <input id="stockQty" type="number" step="0.1" class="w-full border rounded-xl p-2.5" placeholder="0">
@@ -527,6 +528,27 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div>
         <label class="text-xs font-semibold text-stone-600">ต้นทุน/หน่วย (฿)</label>
         <input id="stockCost" type="number" step="0.25" class="w-full border rounded-xl p-2.5" placeholder="0.00">
+      </div>
+    </div>
+
+    <!-- ส่วนสำหรับเครื่องดื่ม: ไม่ต้องนับสต็อก บันทึกวันที่เอาเข้าสต็อก -->
+    <div id="stockDrinkSection" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-3 mb-2.5 space-y-2.5">
+      <div class="flex items-start gap-2 text-blue-900 text-xs">
+        <span class="text-base leading-none">☕</span>
+        <div>
+          <span class="font-bold">หมวดเครื่องดื่ม: ไม่ต้องนับสต็อก</span>
+          <div class="text-[11px] text-blue-700 mt-0.5">ระบบจะบันทึกเฉพาะวันที่เอาเข้าสต็อกและพร้อมขายตลอด</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-semibold text-stone-700">วันที่เอาเข้าสต็อก</label>
+          <input id="stockDrinkDate" type="date" class="w-full border rounded-xl p-2 text-sm bg-white">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-stone-700">ต้นทุน/หน่วย (฿) - ถ้ามี</label>
+          <input id="stockDrinkCost" type="number" step="0.25" class="w-full border rounded-xl p-2 text-sm bg-white" placeholder="0.00">
+        </div>
       </div>
     </div>
 
@@ -545,34 +567,43 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div id="modalAdjustStock" class="fixed inset-0 z-50 hidden bg-black/50 p-4 items-center justify-center">
   <div class="bg-white rounded-3xl p-5 w-full max-w-sm text-center">
     <div class="text-lg font-bold mb-1" id="adjStockItemName">ปรับยอดสต็อก</div>
-    <p class="text-xs text-stone-500 mb-4" id="adjStockCurrent">คงเหลือปัจจุบัน: 0</p>
+    <div class="text-xs text-stone-500 mb-3" id="adjStockCurrent">คงเหลือปัจจุบัน: 0</div>
     <input type="hidden" id="adjStockId">
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-      <button type="button" data-adj-type="IN" class="adj-btn bg-green-100 border-2 border-green-500 text-green-800 font-bold py-2 rounded-xl text-xs">
-        + รับเข้า
-      </button>
-      <button type="button" data-adj-type="OUT" class="adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs">
-        − เบิกออก
-      </button>
-      <button type="button" data-adj-type="WASTE" class="adj-btn border border-stone-200 text-red-600 py-2 rounded-xl text-xs">
-        🗑 ของเสีย
-      </button>
-      <button type="button" data-adj-type="SET" class="adj-btn border border-stone-200 text-blue-700 py-2 rounded-xl text-xs font-semibold">
-        🔄 ปรับเป็น
-      </button>
+    <!-- ส่วนสต็อกปกติที่นับจำนวน -->
+    <div id="adjStandardSection">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        <button type="button" data-adj-type="IN" class="adj-btn bg-green-100 border-2 border-green-500 text-green-800 font-bold py-2 rounded-xl text-xs">
+          + รับเข้า
+        </button>
+        <button type="button" data-adj-type="OUT" class="adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs">
+          − เบิกออก
+        </button>
+        <button type="button" data-adj-type="WASTE" class="adj-btn border border-stone-200 text-red-600 py-2 rounded-xl text-xs">
+          🗑 ของเสีย
+        </button>
+        <button type="button" data-adj-type="SET" class="adj-btn border border-stone-200 text-blue-700 py-2 rounded-xl text-xs font-semibold">
+          🔄 ปรับเป็น
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between mb-1">
+        <label class="text-xs font-semibold text-stone-600" id="adjQtyLabel">จำนวน</label>
+        <button type="button" onclick="setAdjZero()" class="text-[11px] text-red-600 hover:text-red-700 font-bold bg-red-50 hover:bg-red-100 px-2.5 py-0.5 rounded-lg border border-red-200 transition cursor-pointer">
+          ⚡ ตั้งค่าเป็น 0 (ของหมด)
+        </button>
+      </div>
+      <input id="adjQty" type="number" step="0.1" min="0" class="w-full border rounded-xl p-2.5 text-xl font-bold text-center mb-2" placeholder="0">
     </div>
 
-    <div class="flex items-center justify-between mb-1">
-      <label class="text-xs font-semibold text-stone-600" id="adjQtyLabel">จำนวน</label>
-      <button type="button" onclick="setAdjZero()" class="text-[11px] text-red-600 hover:text-red-700 font-bold bg-red-50 hover:bg-red-100 px-2.5 py-0.5 rounded-lg border border-red-200 transition cursor-pointer">
-        ⚡ ตั้งค่าเป็น 0 (ของหมด)
-      </button>
+    <!-- ส่วนสำหรับเครื่องดื่ม: อัปเดตวันที่เอาเข้าสต็อก -->
+    <div id="adjDrinkSection" class="hidden text-left mb-3 bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2">
+      <label class="text-xs font-semibold text-stone-700 block">วันที่เอาเข้าสต็อกรอบใหม่</label>
+      <input id="adjDrinkDate" type="date" class="w-full border rounded-xl p-2.5 text-sm bg-white font-medium">
     </div>
-    <input id="adjQty" type="number" step="0.1" min="0" class="w-full border rounded-xl p-2.5 text-xl font-bold text-center mb-2" placeholder="0">
 
     <label class="text-xs font-semibold text-stone-600 text-left block">หมายเหตุ</label>
-    <input id="adjNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="เช่น ของหมด หรือ ซื้อเพิ่ม">
+    <input id="adjNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="เช่น เติมสต็อกรอบใหม่ หรือ สั่งซื้อเพิ่ม">
 
     <div class="flex gap-2">
       <button onclick="closeModal('modalAdjustStock')" class="flex-1 border rounded-xl py-2.5 text-sm font-semibold">ยกเลิก</button>
@@ -1488,15 +1519,54 @@ let SELECTED_STOCK_CATEGORY = 'ทั้งหมด';
 let FILTER_STOCK_ONLY_LOW = false;
 let STOCK_SEARCH_QUERY = '';
 
+function isDrinkStock(cat) {
+  const c = (cat || '').trim();
+  return c === 'เครื่องดื่ม' || c.includes('เครื่องดื่ม');
+}
+
+function formatStockDateShort(dateStr) {
+  if (!dateStr) return 'ไม่ระบุ';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '-';
+    const day = d.getDate();
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const month = months[d.getMonth()];
+    const year = d.getFullYear() + 543;
+    return `${day} ${month} ${year}`;
+  } catch (e) {
+    return '-';
+  }
+}
+
 function getStockCategoryMeta(cat) {
   const c = (cat || '').trim();
   if (c === 'วัตถุดิบ') return { icon: '🥛', color: 'bg-amber-50 text-amber-800 border-amber-200' };
   if (c === 'ขนม' || c === 'เบเกอรี่' || c.includes('ขนม')) return { icon: '🍰', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
-  if (c === 'เครื่องดื่ม' || c.includes('เครื่องดื่ม') || c.includes('ชา') || c.includes('กาแฟ')) return { icon: '☕', color: 'bg-blue-50 text-blue-800 border-blue-200' };
+  if (isDrinkStock(c) || c.includes('ชา') || c.includes('กาแฟ')) return { icon: '☕', color: 'bg-blue-50 text-blue-800 border-blue-200' };
   if (c === 'บรรจุภัณฑ์' || c.includes('กล่อง') || c.includes('ถุง') || c.includes('แก้ว')) return { icon: '📦', color: 'bg-purple-50 text-purple-800 border-purple-200' };
   if (c === 'ผลไม้' || c.includes('ผลไม้')) return { icon: '🍓', color: 'bg-rose-50 text-rose-800 border-rose-200' };
   if (c === 'อุปกรณ์' || c.includes('ของใช้')) return { icon: '🧹', color: 'bg-cyan-50 text-cyan-800 border-cyan-200' };
   return { icon: '🏷️', color: 'bg-stone-50 text-stone-700 border-stone-200' };
+}
+
+function updateStockModalCategoryVisibility(cat) {
+  const isDrink = isDrinkStock(cat);
+  const qtySec = document.getElementById('stockQtySection');
+  const drinkSec = document.getElementById('stockDrinkSection');
+  const unitInp = document.getElementById('stockUnit');
+  if (isDrink) {
+    if (qtySec) qtySec.classList.add('hidden');
+    if (drinkSec) drinkSec.classList.remove('hidden');
+    if (unitInp && (!unitInp.value || unitInp.value === 'ชิ้น')) unitInp.value = 'แก้ว';
+    const drinkDateInput = document.getElementById('stockDrinkDate');
+    if (drinkDateInput && !drinkDateInput.value) {
+      drinkDateInput.value = new Date().toISOString().slice(0, 10);
+    }
+  } else {
+    if (qtySec) qtySec.classList.remove('hidden');
+    if (drinkSec) drinkSec.classList.add('hidden');
+  }
 }
 
 function onStockCategorySelectChange(val) {
@@ -1508,6 +1578,7 @@ function onStockCategorySelectChange(val) {
     customInput.classList.add('hidden');
     customInput.value = '';
   }
+  updateStockModalCategoryVisibility(val);
 }
 
 function updateStockCategorySelectOptions(allCats) {
@@ -1535,7 +1606,7 @@ function renderStockCategoryTabs() {
   const existingCats = Array.from(new Set(STOCKS.map(s => (s.category || 'ทั่วไป').trim()))).filter(Boolean);
   const allCats = Array.from(new Set([...standardCats, ...existingCats]));
 
-  // Calculate counts and low stock counts
+  // Calculate counts and low stock counts (เครื่องดื่ม ไม่นับเป็นของใกล้หมดเพราะไม่ต้องนับสต็อก)
   const counts = {};
   const lowCounts = {};
   let totalLow = 0;
@@ -1543,9 +1614,10 @@ function renderStockCategoryTabs() {
   STOCKS.forEach(s => {
     const cat = (s.category || 'ทั่วไป').trim();
     counts[cat] = (counts[cat] || 0) + 1;
+    const isDrink = isDrinkStock(cat);
     const qty = Number(s.current_qty);
     const minQty = Number(s.min_qty);
-    if (qty <= minQty) {
+    if (!isDrink && qty <= minQty) {
       lowCounts[cat] = (lowCounts[cat] || 0) + 1;
       totalLow++;
     }
@@ -1662,7 +1734,10 @@ function renderStockTable() {
     return;
   }
 
-  const lowStock = STOCKS.filter(s => Number(s.current_qty) <= Number(s.min_qty));
+  const lowStock = STOCKS.filter(s => {
+    if (isDrinkStock(s.category)) return false; // เครื่องดื่มไม่ต้องนับสต็อก
+    return Number(s.current_qty) <= Number(s.min_qty);
+  });
   if (lowStock.length > 0) {
     document.getElementById('stockAlertBox').classList.remove('hidden');
     document.getElementById('stockAlertTitle').textContent = `มี ${lowStock.length} รายการที่สต็อกใกล้หมดหรือหมดแล้ว!`;
@@ -1674,7 +1749,7 @@ function renderStockTable() {
   let filtered = [...STOCKS];
 
   if (FILTER_STOCK_ONLY_LOW) {
-    filtered = filtered.filter(s => Number(s.current_qty) <= Number(s.min_qty));
+    filtered = filtered.filter(s => !isDrinkStock(s.category) && Number(s.current_qty) <= Number(s.min_qty));
   } else if (SELECTED_STOCK_CATEGORY !== 'ทั้งหมด') {
     filtered = filtered.filter(s => (s.category || 'ทั่วไป').trim() === SELECTED_STOCK_CATEGORY);
   }
@@ -1734,10 +1809,11 @@ function renderStockTable() {
 
   if (tbody) {
     tbody.innerHTML = filtered.map(s => {
+      const isDrink = isDrinkStock(s.category);
       const qty = Number(s.current_qty);
       const minQty = Number(s.min_qty);
-      const isOut = qty <= 0;
-      const isLow = !isOut && qty <= minQty;
+      const isOut = !isDrink && qty <= 0;
+      const isLow = !isDrink && !isOut && qty <= minQty;
       const catMeta = getStockCategoryMeta(s.category);
 
       return `
@@ -1745,6 +1821,7 @@ function renderStockTable() {
           <td class="py-3 font-semibold ${isOut ? 'text-stone-400' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
             <div class="flex items-center gap-2">
               <span>${s.item_name}</span>
+              ${isDrink ? '<span class="text-[10px] bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">☕ ไม่ต้องนับสต็อก</span>' : ''}
               ${isOut ? '<span class="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full shadow-xs">หมด (0)</span>' : ''}
               ${isLow ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
             </div>
@@ -1756,15 +1833,28 @@ function renderStockTable() {
               <span>${s.category || 'ทั่วไป'}</span>
             </button>
           </td>
-          <td class="py-3 text-right font-bold ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
-            ${qty.toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
+          <td class="py-3 text-right ${isDrink ? '' : 'font-bold'} ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
+            ${isDrink ? `
+              <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                ✨ พร้อมเสิร์ฟตลอด
+              </span>
+            ` : `
+              ${qty.toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
+            `}
           </td>
-          <td class="py-3 text-right text-stone-500">${minQty.toLocaleString()} ${s.unit}</td>
-          <td class="py-3 text-right text-stone-600">${money(s.cost_per_unit)}</td>
+          <td class="py-3 text-right text-stone-500">
+            ${isDrink ? `
+              <div class="text-xs font-bold text-stone-800">${formatStockDateShort(s.updated_at)}</div>
+              <div class="text-[10px] text-stone-400">วันที่เข้าสต็อก</div>
+            ` : `
+              ${minQty.toLocaleString()} ${s.unit}
+            `}
+          </td>
+          <td class="py-3 text-right text-stone-600">${s.cost_per_unit > 0 ? money(s.cost_per_unit) : '-'}</td>
           <td class="py-3 text-center">
             <div class="flex items-center justify-center gap-1.5">
-              <button onclick="openAdjustModal(${s.id})" class="text-xs bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition">
-                ปรับยอด
+              <button onclick="openAdjustModal(${s.id})" class="text-xs ${isDrink ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'bg-stone-100 hover:bg-stone-200 text-stone-800'} px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition">
+                ${isDrink ? '📅 วันที่นำเข้า' : 'ปรับยอด'}
               </button>
               <button onclick="editStock(${s.id})" class="text-xs text-blue-600 hover:underline px-1 cursor-pointer">
                 แก้ไข
@@ -1781,10 +1871,11 @@ function renderStockTable() {
 
   if (mobileCards) {
     mobileCards.innerHTML = filtered.map(s => {
+      const isDrink = isDrinkStock(s.category);
       const qty = Number(s.current_qty);
       const minQty = Number(s.min_qty);
-      const isOut = qty <= 0;
-      const isLow = !isOut && qty <= minQty;
+      const isOut = !isDrink && qty <= 0;
+      const isLow = !isDrink && !isOut && qty <= minQty;
       const catMeta = getStockCategoryMeta(s.category);
 
       return `
@@ -1793,6 +1884,7 @@ function renderStockTable() {
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-bold text-stone-900 text-base">${s.item_name}</span>
+                ${isDrink ? '<span class="text-[10px] bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">☕ ไม่ต้องนับสต็อก</span>' : ''}
                 ${isOut ? '<span class="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full shadow-xs">หมด (0)</span>' : ''}
                 ${isLow ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
               </div>
@@ -1806,24 +1898,26 @@ function renderStockTable() {
 
           <div class="grid grid-cols-3 gap-2 bg-stone-50 rounded-xl p-2.5 text-center text-xs border border-stone-100">
             <div>
-              <div class="text-[11px] text-stone-400">คงเหลือ</div>
-              <div class="font-bold text-sm mt-0.5 ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
-                ${qty.toLocaleString()} <span class="text-[11px] font-normal text-stone-500">${s.unit}</span>
+              <div class="text-[11px] text-stone-400">${isDrink ? 'สถานะสต็อก' : 'คงเหลือ'}</div>
+              <div class="font-bold text-xs mt-1 ${isDrink ? 'text-emerald-700' : (isOut ? 'text-red-600 text-sm' : (isLow ? 'text-amber-700 text-sm' : 'text-stone-800 text-sm'))}">
+                ${isDrink ? 'พร้อมเสิร์ฟตลอด' : `${qty.toLocaleString()} <span class="text-[11px] font-normal text-stone-500">${s.unit}</span>`}
               </div>
             </div>
             <div>
-              <div class="text-[11px] text-stone-400">เตือนขั้นต่ำ</div>
-              <div class="font-semibold text-stone-600 text-sm mt-0.5">${minQty.toLocaleString()} <span class="text-[11px] font-normal text-stone-400">${s.unit}</span></div>
+              <div class="text-[11px] text-stone-400">${isDrink ? 'วันที่เข้าสต็อก' : 'เตือนขั้นต่ำ'}</div>
+              <div class="font-bold text-xs mt-1 ${isDrink ? 'text-stone-800' : 'text-stone-600 text-sm font-semibold'}">
+                ${isDrink ? formatStockDateShort(s.updated_at) : `${minQty.toLocaleString()} <span class="text-[11px] font-normal text-stone-400">${s.unit}</span>`}
+              </div>
             </div>
             <div>
               <div class="text-[11px] text-stone-400">ต้นทุน/หน่วย</div>
-              <div class="font-semibold text-stone-700 text-sm mt-0.5">${money(s.cost_per_unit)}</div>
+              <div class="font-semibold text-stone-700 text-sm mt-0.5">${s.cost_per_unit > 0 ? money(s.cost_per_unit) : '-'}</div>
             </div>
           </div>
 
           <div class="flex items-center justify-between pt-1 border-t border-stone-100 gap-2">
-            <button onclick="openAdjustModal(${s.id})" class="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-800 py-1.5 px-3 rounded-xl font-semibold text-xs text-center transition cursor-pointer">
-              ⚖️ ปรับยอดสต็อก
+            <button onclick="openAdjustModal(${s.id})" class="flex-1 ${isDrink ? 'bg-blue-50 hover:bg-blue-100 text-blue-700' : 'bg-stone-100 hover:bg-stone-200 text-stone-800'} py-1.5 px-3 rounded-xl font-semibold text-xs text-center transition cursor-pointer">
+              ${isDrink ? '📅 บันทึกวันนำเข้าสต็อกรอบใหม่' : '⚖️ ปรับยอดสต็อก'}
             </button>
             <div class="flex items-center gap-2">
               <button onclick="editStock(${s.id})" class="text-xs text-blue-600 font-medium px-2 py-1 rounded-lg hover:bg-blue-50 transition cursor-pointer">
@@ -1896,10 +1990,14 @@ function openAddStockModal(presetCat) {
     customInput.classList.add('hidden');
   }
 
-  document.getElementById('stockUnit').value = 'ชิ้น';
+  updateStockModalCategoryVisibility(targetCat);
+
+  document.getElementById('stockUnit').value = isDrinkStock(targetCat) ? 'แก้ว' : 'ชิ้น';
   document.getElementById('stockQty').value = '0';
   document.getElementById('stockMinQty').value = '5';
   document.getElementById('stockCost').value = '0';
+  document.getElementById('stockDrinkCost').value = '0';
+  document.getElementById('stockDrinkDate').value = new Date().toISOString().slice(0, 10);
   document.getElementById('stockSkuSelect').value = '';
   openModal('modalStock');
 }
@@ -1936,10 +2034,14 @@ function editStock(id) {
     customInput.classList.add('hidden');
   }
 
-  document.getElementById('stockUnit').value = item.unit;
+  updateStockModalCategoryVisibility(cat);
+
+  document.getElementById('stockUnit').value = item.unit || (isDrinkStock(cat) ? 'แก้ว' : 'ชิ้น');
   document.getElementById('stockQty').value = item.current_qty;
   document.getElementById('stockMinQty').value = item.min_qty;
   document.getElementById('stockCost').value = item.cost_per_unit;
+  document.getElementById('stockDrinkCost').value = item.cost_per_unit || 0;
+  document.getElementById('stockDrinkDate').value = item.updated_at ? item.updated_at.slice(0, 10) : new Date().toISOString().slice(0, 10);
   document.getElementById('stockSkuSelect').value = item.sku || '';
   openModal('modalStock');
 }
@@ -1956,16 +2058,34 @@ document.getElementById('btnSaveStock').onclick = async () => {
   }
 
   const id = document.getElementById('stockId').value;
-  const payload = {
-    item_name: name,
-    category: categoryVal,
-    unit: document.getElementById('stockUnit').value.trim() || 'ชิ้น',
-    current_qty: Number(document.getElementById('stockQty').value) || 0,
-    min_qty: Number(document.getElementById('stockMinQty').value) || 0,
-    cost_per_unit: Number(document.getElementById('stockCost').value) || 0,
-    sku: document.getElementById('stockSkuSelect').value || '',
-    updated_at: new Date().toISOString()
-  };
+  const isDrink = isDrinkStock(categoryVal);
+  let payload;
+
+  if (isDrink) {
+    const drinkDateVal = document.getElementById('stockDrinkDate').value;
+    const dateIso = drinkDateVal ? new Date(drinkDateVal + 'T12:00:00').toISOString() : new Date().toISOString();
+    payload = {
+      item_name: name,
+      category: categoryVal,
+      unit: document.getElementById('stockUnit').value.trim() || 'แก้ว',
+      current_qty: 9999, // เครื่องดื่มไม่ต้องนับสต็อก ตั้งค่าให้พร้อมขายเสมอ
+      min_qty: 0,
+      cost_per_unit: Number(document.getElementById('stockDrinkCost').value) || 0,
+      sku: document.getElementById('stockSkuSelect').value || '',
+      updated_at: dateIso
+    };
+  } else {
+    payload = {
+      item_name: name,
+      category: categoryVal,
+      unit: document.getElementById('stockUnit').value.trim() || 'ชิ้น',
+      current_qty: Number(document.getElementById('stockQty').value) || 0,
+      min_qty: Number(document.getElementById('stockMinQty').value) || 0,
+      cost_per_unit: Number(document.getElementById('stockCost').value) || 0,
+      sku: document.getElementById('stockSkuSelect').value || '',
+      updated_at: new Date().toISOString()
+    };
+  }
 
   try {
     if (id) {
@@ -1993,12 +2113,31 @@ async function deleteStock(id) {
 function openAdjustModal(id) {
   const item = STOCKS.find(s => s.id === id);
   if (!item) return;
+  const isDrink = isDrinkStock(item.category);
+
   document.getElementById('adjStockId').value = item.id;
-  document.getElementById('adjStockItemName').textContent = 'ปรับยอด: ' + item.item_name;
-  document.getElementById('adjStockCurrent').textContent = `คงเหลือปัจจุบัน: ${item.current_qty} ${item.unit}`;
-  document.getElementById('adjQty').value = '';
+  document.getElementById('adjStockItemName').textContent = (isDrink ? '📅 วันที่นำเข้า: ' : 'ปรับยอด: ') + item.item_name;
+
+  if (isDrink) {
+    document.getElementById('adjStockCurrent').innerHTML = `
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 rounded-full font-semibold text-xs border border-blue-200">
+        <span>☕ ไม่ต้องนับสต็อก (พร้อมเสิร์ฟตลอด)</span>
+      </div>
+      <div class="text-xs text-stone-500 mt-1.5">วันที่นำเข้าล่าสุด: <span class="font-bold text-stone-800">${formatStockDateShort(item.updated_at)}</span></div>
+    `;
+    document.getElementById('adjStandardSection').classList.add('hidden');
+    document.getElementById('adjDrinkSection').classList.remove('hidden');
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('adjDrinkDate').value = today;
+  } else {
+    document.getElementById('adjStockCurrent').textContent = `คงเหลือปัจจุบัน: ${item.current_qty} ${item.unit}`;
+    document.getElementById('adjStandardSection').classList.remove('hidden');
+    document.getElementById('adjDrinkSection').classList.add('hidden');
+    document.getElementById('adjQty').value = '';
+    setAdjType('IN');
+  }
+
   document.getElementById('adjNote').value = '';
-  setAdjType('IN');
   openModal('modalAdjustStock');
 }
 
@@ -2034,9 +2173,35 @@ function setAdjType(type) {
 
 document.getElementById('btnConfirmAdjust').onclick = async () => {
   const id = document.getElementById('adjStockId').value;
+  const item = STOCKS.find(s => s.id === Number(id));
+  if (!item) return;
+
+  const isDrink = isDrinkStock(item.category);
+  const note = document.getElementById('adjNote').value.trim();
+
+  if (isDrink) {
+    const dateVal = document.getElementById('adjDrinkDate').value;
+    const newDateIso = dateVal ? new Date(dateVal + 'T12:00:00').toISOString() : new Date().toISOString();
+    try {
+      await db.from('stocks').update({ current_qty: 9999, min_qty: 0, updated_at: newDateIso }).eq('id', id);
+      await db.from('stock_logs').insert({
+        stock_id: id,
+        item_name: item.item_name,
+        type: 'IN',
+        qty: 1,
+        note: note || `บันทึกวันนำเข้าสต็อกเครื่องดื่ม: ${formatStockDateShort(newDateIso)}`
+      });
+      closeModal('modalAdjustStock');
+      await loadStocks();
+      return;
+    } catch (e) {
+      alert('เกิดข้อผิดพลาด: ' + e.message);
+      return;
+    }
+  }
+
   const qtyInput = document.getElementById('adjQty').value.trim();
   const qty = Number(qtyInput);
-  const note = document.getElementById('adjNote').value.trim();
 
   if (qtyInput === '' || isNaN(qty) || qty < 0) {
     return alert('กรุณากรอกจำนวนที่ถูกต้อง (ต้องเป็น 0 หรือมากกว่า 0)');
@@ -2045,9 +2210,6 @@ document.getElementById('btnConfirmAdjust').onclick = async () => {
   if (CURRENT_ADJ_TYPE !== 'SET' && qty === 0) {
     return alert('สำหรับการรับเข้า/เบิกออก กรุณาระบุจำนวนที่มากกว่า 0 หรือเลือก "ปรับเป็น" เพื่อตั้งยอดคงเหลือเป็น 0');
   }
-
-  const item = STOCKS.find(s => s.id === Number(id));
-  if (!item) return;
 
   let newQty = Number(item.current_qty);
   if (CURRENT_ADJ_TYPE === 'IN') newQty += qty;
