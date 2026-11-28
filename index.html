@@ -83,6 +83,48 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </section>
 </main>
 
+<!-- Footer & ตรวจสอบประวัติการสั่งซื้อ (Customer Order History Lookup) -->
+<footer class="mt-12 border-t border-stone-200 bg-[#FAF8F5]">
+  <!-- แถบสีดำสโลแกนร้านค้า Lapoire -->
+  <div class="bg-[#171716] text-white py-8 px-4 text-center">
+    <div class="font-semibold text-sm sm:text-base tracking-wide text-stone-100">Lapoire · Homemade Desserts</div>
+    <div class="text-xs sm:text-sm text-stone-400 mt-1.5 font-light">เรียบง่าย ใส่ใจ และทำด้วยความตั้งใจ</div>
+  </div>
+
+  <!-- การ์ดค้นหาประวัติการสั่งซื้อ -->
+  <div class="max-w-xl mx-auto px-4 py-8">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 border border-stone-200/80 shadow-sm space-y-4">
+      <div>
+        <h3 class="font-bold text-lg text-stone-900">ประวัติการสั่งซื้อ</h3>
+        <p class="text-xs text-stone-500 mt-1">กรอกเบอร์โทรศัพท์ที่ใช้สั่งซื้อเพื่อค้นหาประวัติ</p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="trackPhoneInput" class="block text-xs font-semibold text-stone-700">เบอร์โทรศัพท์</label>
+        <input type="tel" id="trackPhoneInput"
+               class="w-full border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#A8C64A] text-stone-900 placeholder:text-stone-400"
+               placeholder="กรอกเบอร์โทรศัพท์ที่ใช้สั่งซื้อ"
+               onkeydown="if(event.key==='Enter') searchCustomerOrderHistory()">
+      </div>
+
+      <button type="button" onclick="searchCustomerOrderHistory()" id="btnSearchHistory"
+              class="w-full bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold py-3 rounded-xl text-sm transition shadow-sm cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2">
+        <span>ค้นหาประวัติการสั่งซื้อ</span>
+      </button>
+
+      <!-- พื้นที่แสดงผลประวัติคำสั่งซื้อ -->
+      <div id="customerOrderHistoryResults" class="hidden pt-3 border-t border-stone-100 space-y-3">
+        <!-- ผลการค้นหาจะแสดงที่นี่ -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ลิขสิทธิ์ / ล่างสุด -->
+  <div class="text-center pb-16 pt-2 text-xs text-stone-400">
+    © 2026 Lapoire Homemade Desserts. All rights reserved.
+  </div>
+</footer>
+
 <!-- แถบตะกร้าลอยด้านล่างสำหรับมือถือ (Mobile Floating Cart Bar) -->
 <div id="mobileCartBar" class="lg:hidden fixed bottom-3 left-3 right-3 z-40 hidden transition-all duration-300">
   <button type="button" onclick="openModal('mobileCartModal')"
@@ -450,6 +492,12 @@ function setupCustomerSessionListeners() {
       el.addEventListener('change', saveCurrentCustomerInputs);
     }
   });
+
+  const sess = getCustomerSession();
+  const trackPhone = document.getElementById('trackPhoneInput');
+  if (trackPhone && !trackPhone.value && sess?.custPhone && sess.custPhone !== '0888888888') {
+    trackPhone.value = sess.custPhone;
+  }
 }
 
 let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],STOCKS=[];
@@ -1397,6 +1445,85 @@ document.querySelectorAll('[data-close]').forEach(b=>{
 });
 
 if(document.getElementById('search')) document.getElementById('search').oninput=renderProducts;
+
+async function searchCustomerOrderHistory() {
+  const phoneInput = document.getElementById('trackPhoneInput');
+  const rawPhone = (phoneInput?.value || '').trim();
+  const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
+
+  if (!cleanPhone || cleanPhone.length < 9) {
+    alert('กรุณากรอกเบอร์โทรศัพท์ที่ใช้สั่งซื้อให้ถูกต้อง (9-10 หลัก)');
+    phoneInput?.focus();
+    return;
+  }
+
+  const resContainer = document.getElementById('customerOrderHistoryResults');
+  if (!resContainer) return;
+  resContainer.classList.remove('hidden');
+  resContainer.innerHTML = '<div class="py-6 text-center text-xs text-stone-400 animate-pulse">🔍 กำลังค้นหาประวัติคำสั่งซื้อ...</div>';
+
+  try {
+    if (!db) {
+      resContainer.innerHTML = '<div class="py-4 text-center text-xs text-stone-400">ระบบไม่สามารถเชื่อมต่อฐานข้อมูลได้ในขณะนี้</div>';
+      return;
+    }
+
+    const { data: orders, error } = await db
+      .from('orders')
+      .select('*, order_items(*)')
+      .or(`external_order_id.eq.${cleanPhone},order_note.ilike.%${cleanPhone}%`)
+      .order('timestamp', { ascending: false })
+      .limit(10);
+
+    if (error) throw error;
+
+    if (!orders || orders.length === 0) {
+      resContainer.innerHTML = `
+        <div class="py-6 text-center text-stone-500 space-y-2">
+          <div class="text-3xl">📋</div>
+          <div class="font-bold text-sm text-stone-800">ไม่พบประวัติการสั่งซื้อสำหรับเบอร์ ${esc(rawPhone)}</div>
+          <p class="text-xs text-stone-400">กรุณาตรวจสอบเบอร์โทรศัพท์ หรือเลือกสั่งซื้อขนมที่ต้องการได้เลยครับ</p>
+        </div>
+      `;
+      return;
+    }
+
+    resContainer.innerHTML = `
+      <div class="flex items-center justify-between text-xs font-bold text-stone-700 pb-2 border-b border-stone-100">
+        <span>ประวัติการสั่งซื้อ (${orders.length} รายการล่าสุด)</span>
+        <span class="text-stone-400 font-normal">เบอร์ ${esc(rawPhone)}</span>
+      </div>
+      <div class="space-y-3 max-h-96 overflow-y-auto pr-1 scrollbar-thin">
+        ${orders.map(o => {
+          const dt = new Date(o.timestamp).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+          const items = (o.order_items || []).map(it => `${esc(it.item_name || it.name || 'สินค้า')} × ${it.qty || 1}`).join(', ');
+          const isCancelled = o.status === 'CANCELLED';
+          const isPaid = o.status === 'PAID';
+
+          return `
+            <div class="p-4 rounded-2xl border ${isCancelled ? 'bg-red-50/50 border-red-200' : 'bg-stone-50 border-stone-200'} text-xs space-y-2 shadow-xs transition hover:border-stone-300">
+              <div class="flex items-center justify-between">
+                <span class="font-bold font-mono text-stone-800 text-sm">${esc(o.invoice)}</span>
+                <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${isCancelled ? 'bg-red-100 text-red-700' : (isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-700')}">
+                  ${isCancelled ? '❌ ยกเลิกแล้ว' : (isPaid ? '✅ ชำระแล้ว' : o.status)}
+                </span>
+              </div>
+              <div class="text-stone-700 leading-relaxed font-medium">
+                ${items || o.order_note || '-'}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-stone-200/60 text-stone-500">
+                <span>🕒 ${dt}</span>
+                <span class="font-bold text-sm text-[#536D1C]">฿${Math.round(Number(o.total || 0)).toLocaleString()}</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } catch (err) {
+    resContainer.innerHTML = `<div class="py-4 text-center text-xs text-red-500">เกิดข้อผิดพลาดในการค้นหา: ${esc(err.message)}</div>`;
+  }
+}
 
 window.onload=boot;
 </script>
