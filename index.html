@@ -593,6 +593,28 @@ function switchChannel(channel){
 
   CART = CHANNEL_CARTS[currentChannel];
   renderCart();
+  renderProducts();
+}
+
+function getChannelPrice(p, channel = currentChannel) {
+  if (!p) return 0;
+  let chPrices = {};
+  try {
+    chPrices = BOOT?.settings?.ChannelPrices ? JSON.parse(BOOT.settings.ChannelPrices) : {};
+  } catch(e) {
+    chPrices = {};
+  }
+  const itemPrices = chPrices[p.SKU] || chPrices[p.sku] || {};
+  if (channel === 'DELIVERY' && itemPrices.delivery != null && itemPrices.delivery !== '') {
+    return Number(itemPrices.delivery);
+  }
+  if (channel === 'WEBSITE' && itemPrices.website != null && itemPrices.website !== '') {
+    return Number(itemPrices.website);
+  }
+  if (itemPrices.pos != null && itemPrices.pos !== '') {
+    return Number(itemPrices.pos);
+  }
+  return Number(p.Price || p.price || 0);
 }
 
 function filterCategory(n){
@@ -635,7 +657,7 @@ function renderProducts(){
         </h3>
       </div>
       <div class="mt-0.5 flex items-baseline justify-between">
-        <span class="font-bold text-stone-900 text-xs sm:text-sm">฿${p.Price}</span>
+        <span class="font-bold text-stone-900 text-xs sm:text-sm">฿${getChannelPrice(p)}</span>
         ${stock && !outOfStock && Number(stock.current_qty) <= Number(stock.min_qty) ? `
           <span class="text-[10px] text-amber-600 font-semibold">เหลือ ${Number(stock.current_qty)}</span>
         ` : ''}
@@ -760,8 +782,9 @@ function selectedOptions(){
 }
 
 function updateConfiguredPrice(){
+  const basePrice = getChannelPrice(configProduct);
   document.getElementById('optionUnitPrice').textContent=money(
-    Number(configProduct?.Price||0)+
+    basePrice +
     selectedOptions().reduce((s,o)=>s+o.extraPrice,0)
   );
 }
@@ -805,7 +828,7 @@ function addToCart(p,opts){
     CART.push({
       sku:p.SKU,
       name:p.Name,
-      price:Number(p.Price)||0,
+      price:getChannelPrice(p),
       image:p.Image||'',
       qty:1,
       options:opts,
