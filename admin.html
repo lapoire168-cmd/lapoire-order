@@ -1053,14 +1053,21 @@ document.getElementById('btnAddCategory').onclick = async () => {
 document.getElementById('btnSaveQr').onclick = async () => {
   const f = document.getElementById('qrFile').files[0];
   if (!f) return alert('กรุณาเลือกไฟล์รูป QR ก่อน');
+  const btn = document.getElementById('btnSaveQr');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังบันทึกรูป QR...';
   try {
     const compressed = await compressImage(f, 800, 800, 0.85);
-    await db.from('settings').upsert({ key: 'QRImage', value: compressed });
+    const { error } = await db.from('settings').upsert({ key: 'QRImage', value: compressed });
+    if (error) throw error;
     document.getElementById('qrPreview').src = compressed;
     document.getElementById('qrPreview').classList.remove('hidden');
     alert('บันทึกรูป QR ประจำร้านเรียบร้อยแล้ว');
   } catch (e) {
-    alert('เกิดข้อผิดพลาด: ' + e.message);
+    alert('เกิดข้อผิดพลาด: ' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'บันทึกรูป QR';
   }
 };
 
