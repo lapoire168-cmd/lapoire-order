@@ -2,6 +2,15 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
+<script>
+  // Domain Detection: ถ้าเปิดบน Netlify (โดเมนสั่งซื้อของลูกค้า) ให้สลับไปหน้าสั่งซื้อลูกค้าทันที
+  (function() {
+    var host = window.location.hostname;
+    if (host.includes('netlify.app') || host.includes('netlify')) {
+      window.location.replace('/' + window.location.search);
+    }
+  })();
+</script>
 <base target="_top">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Lapoire — Homemade Desserts</title>
