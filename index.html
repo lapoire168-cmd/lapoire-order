@@ -40,14 +40,32 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <main class="max-w-7xl mx-auto p-3 md:p-5">
 <section id="view-pos" class="view grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
   <div>
-    <input id="search" class="w-full rounded-xl border bg-white px-4 py-3 mb-3 shadow-sm focus:outline-none focus:border-[#A8C64A]" placeholder="🔍 ค้นหาขนม...">
+    <!-- 3 แท็บช่องทางขาย: 1.หน้าร้าน 2.เดลิเวอรี่ 3.หน้าเว็บ (แทนที่ช่องค้นหาเดิม) -->
+    <div class="grid grid-cols-3 gap-2 p-1.5 bg-stone-200/70 rounded-2xl mb-3 shadow-inner">
+      <button type="button" onclick="switchChannel('POS')" id="tabBtn_POS"
+        class="channel-tab py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-white text-stone-900 shadow-sm cursor-pointer">
+        <span>🏪</span>
+        <span>หน้าร้าน</span>
+      </button>
+      <button type="button" onclick="switchChannel('DELIVERY')" id="tabBtn_DELIVERY"
+        class="channel-tab py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer">
+        <span>🛵</span>
+        <span>เดลิเวอรี่</span>
+      </button>
+      <button type="button" onclick="switchChannel('WEBSITE')" id="tabBtn_WEBSITE"
+        class="channel-tab py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer">
+        <span>🌐</span>
+        <span>หน้าเว็บ</span>
+      </button>
+    </div>
+
     <div id="categories" class="flex gap-2 overflow-x-auto pb-3 scrollbar-none"></div>
     <div id="products" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"></div>
   </div>
 
   <aside class="bg-white rounded-2xl p-4 shadow-sm border h-fit lg:sticky lg:top-20">
     <div class="font-bold text-lg mb-3 flex justify-between items-center">
-      <span>รายการในบิล</span>
+      <span id="cartChannelTitle">รายการในบิล (หน้าร้าน)</span>
       <span id="cartCount" class="text-sm font-normal text-stone-500">(0)</span>
     </div>
     <div id="cart" class="space-y-2 min-h-24 max-h-[50vh] overflow-y-auto"></div>
@@ -171,7 +189,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 
 <script>
-let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],CART=[],STOCKS=[];
+let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],STOCKS=[];
+let currentChannel='POS';
+let CHANNEL_CARTS={ POS: [], DELIVERY: [], WEBSITE: [] };
+let CART=CHANNEL_CARTS.POS;
 let selectedCategory='ทั้งหมด',paymentType='QR',configProduct=null,configSelections={};
 
 const money=n=>'฿'+Number(n||0).toLocaleString('th-TH',{
@@ -407,6 +428,35 @@ function normCat(c){
   return String(c || '').replace(/[\u0e47\u0e48\u0e49\u0e4a\u0e4b\s]/g, '').toLowerCase();
 }
 
+function switchChannel(channel){
+  currentChannel = channel;
+  const channels = [
+    { key: 'POS', label: 'หน้าร้าน', title: 'รายการในบิล (หน้าร้าน)' },
+    { key: 'DELIVERY', label: 'เดลิเวอรี่', title: 'รายการในบิล (เดลิเวอรี่)' },
+    { key: 'WEBSITE', label: 'หน้าเว็บ', title: 'รายการในบิล (หน้าเว็บ)' }
+  ];
+
+  channels.forEach(c => {
+    const btn = document.getElementById('tabBtn_' + c.key);
+    if(btn){
+      if(c.key === channel){
+        btn.className = 'channel-tab py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-white text-stone-900 shadow-sm cursor-pointer';
+      }else{
+        btn.className = 'channel-tab py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer';
+      }
+    }
+  });
+
+  const activeInfo = channels.find(c => c.key === channel);
+  const titleEl = document.getElementById('cartChannelTitle');
+  if(titleEl && activeInfo){
+    titleEl.textContent = activeInfo.title;
+  }
+
+  CART = CHANNEL_CARTS[currentChannel];
+  renderCart();
+}
+
 function filterCategory(n){
   selectedCategory=n;
   renderCategories();
@@ -414,7 +464,7 @@ function filterCategory(n){
 }
 
 function renderProducts(){
-  let q=document.getElementById('search').value.toLowerCase();
+  let q=document.getElementById('search')?.value?.toLowerCase() || '';
 
   let list=MENU.filter(p=>
     active(p.Active) &&
@@ -730,12 +780,14 @@ document.getElementById('checkout').onclick=()=>{
   document.getElementById('qrAmount').textContent='ยอดชำระ '+money(cartTotal());
 
   paymentType='QR';
-  document.getElementById('salesSource').value='POS';
-  document.getElementById('sourceDetail').value='';
-  document.getElementById('sourceDetailBox').classList.add('hidden');
-  document.getElementById('externalOrderID').value='';
-  document.getElementById('paymentMethodBox').classList.remove('hidden');
-  document.getElementById('platformPaidBox').classList.add('hidden');
+  if(currentChannel === 'DELIVERY'){
+    document.getElementById('salesSource').value = 'DELIVERY_APP';
+  } else if(currentChannel === 'WEBSITE'){
+    document.getElementById('salesSource').value = 'WEBSITE';
+  } else {
+    document.getElementById('salesSource').value = 'POS';
+  }
+  document.getElementById('salesSource').onchange();
 
   document.querySelectorAll('[data-pay]').forEach(b=>{
     b.className='paytype border rounded-xl py-3';
@@ -863,7 +915,9 @@ document.getElementById('confirmPay').onclick=async()=>{
       throw new Error('บิลนี้อาจถูกบันทึกไปแล้ว หรือบันทึกไม่สำเร็จ');
     }
 
-    CART=[];
+    CHANNEL_CARTS[currentChannel]=[];
+    CART=CHANNEL_CARTS[currentChannel];
+    renderCart();
     document.getElementById('orderNote').value='';
     closeModal('payModal');
 
@@ -878,7 +932,7 @@ document.querySelectorAll('[data-close]').forEach(b=>{
   b.onclick=()=>closeModal(b.dataset.close);
 });
 
-document.getElementById('search').oninput=renderProducts;
+if(document.getElementById('search')) document.getElementById('search').oninput=renderProducts;
 
 window.onload=boot;
 </script>
