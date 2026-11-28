@@ -217,11 +217,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
         </div>
       </div>
 
-      <!-- ตารางสต็อก -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border overflow-x-auto">
-        <table class="w-full text-left text-sm">
+      <!-- ตารางสต็อกสำหรับเดสก์ท็อป / แท็บเล็ต (Desktop View) -->
+      <div class="hidden md:block bg-white rounded-2xl p-4 shadow-sm border overflow-x-auto">
+        <table class="w-full text-left text-sm min-w-[680px]">
           <thead>
-            <tr class="border-b text-stone-500 pb-2">
+            <tr class="border-b text-stone-500 pb-2 text-xs">
               <th class="pb-3 font-semibold">ชื่อรายการ</th>
               <th class="pb-3 font-semibold">SKU ผูกเมนู</th>
               <th class="pb-3 font-semibold">หมวดหมู่</th>
@@ -235,6 +235,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
             <tr><td colspan="7" class="py-6 text-center text-stone-400">กำลังโหลดข้อมูลสต็อก...</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- รายการสต็อกแบบการ์ดสำหรับมือถือ (Mobile Responsive View) -->
+      <div id="stockMobileCards" class="md:hidden space-y-2.5">
+        <div class="py-6 text-center text-stone-400 bg-white rounded-2xl border p-4">กำลังโหลดข้อมูลสต็อก...</div>
       </div>
 
       <!-- ประวัติการเบิก/รับเข้าสต็อก -->
@@ -1649,8 +1654,10 @@ function clearStockSearch() {
 
 function renderStockTable() {
   const tbody = document.getElementById('stockTableBody');
+  const mobileCards = document.getElementById('stockMobileCards');
   if (!STOCKS.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-400">ยังไม่มีข้อมูลสต็อก กดปุ่ม "+ เพิ่มรายการสต็อกใหม่" ด้านบนได้เลย</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-400">ยังไม่มีข้อมูลสต็อก กดปุ่ม "+ เพิ่มรายการสต็อกใหม่" ด้านบนได้เลย</td></tr>';
+    if (mobileCards) mobileCards.innerHTML = '<div class="py-8 text-center text-stone-400 bg-white rounded-2xl border p-4 text-sm">ยังไม่มีข้อมูลสต็อก กดปุ่ม "+ เพิ่มรายการสต็อกใหม่" ด้านบนได้เลย</div>';
     document.getElementById('stockAlertBox').classList.add('hidden');
     return;
   }
@@ -1683,86 +1690,154 @@ function renderStockTable() {
 
   if (!filtered.length) {
     if (STOCK_SEARCH_QUERY) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="7" class="py-10 text-center text-stone-500">
-            <div class="text-3xl mb-2">🔍</div>
-            <div class="font-bold">ไม่พบรายการสต็อกที่ตรงกับ "${STOCK_SEARCH_QUERY}"</div>
-            <button onclick="clearStockSearch()" class="mt-2 text-xs text-blue-600 hover:underline">ล้างคำค้นหา</button>
-          </td>
-        </tr>
+      const emptyHtml = `
+        <div class="py-10 text-center text-stone-500 bg-white rounded-2xl border p-4">
+          <div class="text-3xl mb-2">🔍</div>
+          <div class="font-bold">ไม่พบรายการสต็อกที่ตรงกับ "${STOCK_SEARCH_QUERY}"</div>
+          <button onclick="clearStockSearch()" class="mt-2 text-xs text-blue-600 hover:underline">ล้างคำค้นหา</button>
+        </div>
       `;
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-stone-500"><div class="text-3xl mb-2">🔍</div><div class="font-bold">ไม่พบรายการสต็อกที่ตรงกับ "${STOCK_SEARCH_QUERY}"</div><button onclick="clearStockSearch()" class="mt-2 text-xs text-blue-600 hover:underline">ล้างคำค้นหา</button></td></tr>`;
+      }
+      if (mobileCards) mobileCards.innerHTML = emptyHtml;
     } else if (FILTER_STOCK_ONLY_LOW) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="7" class="py-10 text-center text-emerald-600">
-            <div class="text-3xl mb-2">✅</div>
-            <div class="font-bold">ยอดเยี่ยม! ไม่มีรายการสต็อกที่ใกล้หมดหรือหมดในขณะนี้</div>
-            <button onclick="toggleStockLowFilter(false)" class="mt-2 text-xs text-stone-500 hover:underline">กลับไปดูรายการทั้งหมด</button>
-          </td>
-        </tr>
+      const emptyHtml = `
+        <div class="py-10 text-center text-emerald-600 bg-white rounded-2xl border p-4">
+          <div class="text-3xl mb-2">✅</div>
+          <div class="font-bold">ยอดเยี่ยม! ไม่มีรายการสต็อกที่ใกล้หมดหรือหมดในขณะนี้</div>
+          <button onclick="toggleStockLowFilter(false)" class="mt-2 text-xs text-stone-500 hover:underline">กลับไปดูรายการทั้งหมด</button>
+        </div>
       `;
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-emerald-600"><div class="text-3xl mb-2">✅</div><div class="font-bold">ยอดเยี่ยม! ไม่มีรายการสต็อกที่ใกล้หมดหรือหมดในขณะนี้</div><button onclick="toggleStockLowFilter(false)" class="mt-2 text-xs text-stone-500 hover:underline">กลับไปดูรายการทั้งหมด</button></td></tr>`;
+      }
+      if (mobileCards) mobileCards.innerHTML = emptyHtml;
     } else {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="7" class="py-10 text-center text-stone-500">
-            <div class="text-3xl mb-2">📦</div>
-            <div class="font-bold">ยังไม่มีรายการในหมวด "${SELECTED_STOCK_CATEGORY}"</div>
-            <div class="text-xs text-stone-400 mt-1">คุณสามารถเพิ่มวัตถุดิบหรือสินค้าเข้าหมวดนี้ได้ทันที</div>
-            <button onclick="openAddStockModal('${SELECTED_STOCK_CATEGORY}')" class="mt-3 bg-[#A8C64A] text-[#171716] font-bold px-4 py-2 rounded-xl text-xs shadow-xs hover:bg-[#96b33e] transition">
-              + เพิ่มสต็อกในหมวด "${SELECTED_STOCK_CATEGORY}"
-            </button>
-          </td>
-        </tr>
+      const emptyHtml = `
+        <div class="py-10 text-center text-stone-500 bg-white rounded-2xl border p-4">
+          <div class="text-3xl mb-2">📦</div>
+          <div class="font-bold">ยังไม่มีรายการในหมวด "${SELECTED_STOCK_CATEGORY}"</div>
+          <div class="text-xs text-stone-400 mt-1">คุณสามารถเพิ่มวัตถุดิบหรือสินค้าเข้าหมวดนี้ได้ทันที</div>
+          <button onclick="openAddStockModal('${SELECTED_STOCK_CATEGORY}')" class="mt-3 bg-[#A8C64A] text-[#171716] font-bold px-4 py-2 rounded-xl text-xs shadow-xs hover:bg-[#96b33e] transition">
+            + เพิ่มสต็อกในหมวด "${SELECTED_STOCK_CATEGORY}"
+          </button>
+        </div>
       `;
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-stone-500"><div class="text-3xl mb-2">📦</div><div class="font-bold">ยังไม่มีรายการในหมวด "${SELECTED_STOCK_CATEGORY}"</div><div class="text-xs text-stone-400 mt-1">คุณสามารถเพิ่มวัตถุดิบหรือสินค้าเข้าหมวดนี้ได้ทันที</div><button onclick="openAddStockModal('${SELECTED_STOCK_CATEGORY}')" class="mt-3 bg-[#A8C64A] text-[#171716] font-bold px-4 py-2 rounded-xl text-xs shadow-xs hover:bg-[#96b33e] transition">+ เพิ่มสต็อกในหมวด "${SELECTED_STOCK_CATEGORY}"</button></td></tr>`;
+      }
+      if (mobileCards) mobileCards.innerHTML = emptyHtml;
     }
     return;
   }
 
-  tbody.innerHTML = filtered.map(s => {
-    const qty = Number(s.current_qty);
-    const minQty = Number(s.min_qty);
-    const isOut = qty <= 0;
-    const isLow = !isOut && qty <= minQty;
-    const catMeta = getStockCategoryMeta(s.category);
+  if (tbody) {
+    tbody.innerHTML = filtered.map(s => {
+      const qty = Number(s.current_qty);
+      const minQty = Number(s.min_qty);
+      const isOut = qty <= 0;
+      const isLow = !isOut && qty <= minQty;
+      const catMeta = getStockCategoryMeta(s.category);
 
-    return `
-      <tr class="hover:bg-stone-50 transition border-b border-stone-100 last:border-b-0">
-        <td class="py-3 font-semibold ${isOut ? 'text-stone-400' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
-          <div class="flex items-center gap-2">
-            <span>${s.item_name}</span>
-            ${isOut ? '<span class="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full shadow-xs">หมด (0)</span>' : ''}
-            ${isLow ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
+      return `
+        <tr class="hover:bg-stone-50 transition border-b border-stone-100 last:border-b-0">
+          <td class="py-3 font-semibold ${isOut ? 'text-stone-400' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
+            <div class="flex items-center gap-2">
+              <span>${s.item_name}</span>
+              ${isOut ? '<span class="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full shadow-xs">หมด (0)</span>' : ''}
+              ${isLow ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
+            </div>
+          </td>
+          <td class="py-3 text-stone-500 font-mono text-xs">${s.sku || '-'}</td>
+          <td class="py-3">
+            <button type="button" onclick="filterStockCategory('${s.category || 'ทั่วไป'}')" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${catMeta.color} hover:opacity-80 transition cursor-pointer">
+              <span>${catMeta.icon}</span>
+              <span>${s.category || 'ทั่วไป'}</span>
+            </button>
+          </td>
+          <td class="py-3 text-right font-bold ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
+            ${qty.toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
+          </td>
+          <td class="py-3 text-right text-stone-500">${minQty.toLocaleString()} ${s.unit}</td>
+          <td class="py-3 text-right text-stone-600">${money(s.cost_per_unit)}</td>
+          <td class="py-3 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <button onclick="openAdjustModal(${s.id})" class="text-xs bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition">
+                ปรับยอด
+              </button>
+              <button onclick="editStock(${s.id})" class="text-xs text-blue-600 hover:underline px-1 cursor-pointer">
+                แก้ไข
+              </button>
+              <button onclick="deleteStock(${s.id})" class="text-xs text-red-500 hover:underline px-1 cursor-pointer">
+                ลบ
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  if (mobileCards) {
+    mobileCards.innerHTML = filtered.map(s => {
+      const qty = Number(s.current_qty);
+      const minQty = Number(s.min_qty);
+      const isOut = qty <= 0;
+      const isLow = !isOut && qty <= minQty;
+      const catMeta = getStockCategoryMeta(s.category);
+
+      return `
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-stone-900 text-base">${s.item_name}</span>
+                ${isOut ? '<span class="text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full shadow-xs">หมด (0)</span>' : ''}
+                ${isLow ? '<span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
+              </div>
+              <div class="text-xs text-stone-400 font-mono mt-0.5">SKU: ${s.sku || '-'}</div>
+            </div>
+            <button type="button" onclick="filterStockCategory('${s.category || 'ทั่วไป'}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${catMeta.color} shrink-0 cursor-pointer">
+              <span>${catMeta.icon}</span>
+              <span>${s.category || 'ทั่วไป'}</span>
+            </button>
           </div>
-        </td>
-        <td class="py-3 text-stone-500 font-mono text-xs">${s.sku || '-'}</td>
-        <td class="py-3">
-          <button type="button" onclick="filterStockCategory('${s.category || 'ทั่วไป'}')" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${catMeta.color} hover:opacity-80 transition cursor-pointer">
-            <span>${catMeta.icon}</span>
-            <span>${s.category || 'ทั่วไป'}</span>
-          </button>
-        </td>
-        <td class="py-3 text-right font-bold ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
-          ${qty.toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
-        </td>
-        <td class="py-3 text-right text-stone-500">${minQty.toLocaleString()} ${s.unit}</td>
-        <td class="py-3 text-right text-stone-600">${money(s.cost_per_unit)}</td>
-        <td class="py-3 text-center">
-          <div class="flex items-center justify-center gap-1.5">
-            <button onclick="openAdjustModal(${s.id})" class="text-xs bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition">
-              ปรับยอด
-            </button>
-            <button onclick="editStock(${s.id})" class="text-xs text-blue-600 hover:underline px-1 cursor-pointer">
-              แก้ไข
-            </button>
-            <button onclick="deleteStock(${s.id})" class="text-xs text-red-500 hover:underline px-1 cursor-pointer">
-              ลบ
-            </button>
+
+          <div class="grid grid-cols-3 gap-2 bg-stone-50 rounded-xl p-2.5 text-center text-xs border border-stone-100">
+            <div>
+              <div class="text-[11px] text-stone-400">คงเหลือ</div>
+              <div class="font-bold text-sm mt-0.5 ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
+                ${qty.toLocaleString()} <span class="text-[11px] font-normal text-stone-500">${s.unit}</span>
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] text-stone-400">เตือนขั้นต่ำ</div>
+              <div class="font-semibold text-stone-600 text-sm mt-0.5">${minQty.toLocaleString()} <span class="text-[11px] font-normal text-stone-400">${s.unit}</span></div>
+            </div>
+            <div>
+              <div class="text-[11px] text-stone-400">ต้นทุน/หน่วย</div>
+              <div class="font-semibold text-stone-700 text-sm mt-0.5">${money(s.cost_per_unit)}</div>
+            </div>
           </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
+
+          <div class="flex items-center justify-between pt-1 border-t border-stone-100 gap-2">
+            <button onclick="openAdjustModal(${s.id})" class="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-800 py-1.5 px-3 rounded-xl font-semibold text-xs text-center transition cursor-pointer">
+              ⚖️ ปรับยอดสต็อก
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="editStock(${s.id})" class="text-xs text-blue-600 font-medium px-2 py-1 rounded-lg hover:bg-blue-50 transition cursor-pointer">
+                ✏️ แก้ไข
+              </button>
+              <button onclick="deleteStock(${s.id})" class="text-xs text-red-500 font-medium px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer">
+                🗑️ ลบ
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 }
 
 async function loadStockLogs() {
