@@ -332,9 +332,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
 
     <label class="relative inline-flex items-center cursor-pointer select-none mb-3">
-      <input type="checkbox" id="pActive" checked class="sr-only peer">
-      <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8CB53F]"></div>
-      <span class="ml-2.5 text-sm font-semibold text-stone-700">เปิดขายสินค้านี้</span>
+      <input type="checkbox" id="pActive" checked class="sr-only peer" onchange="updatePActiveLabel()">
+      <div class="w-11 h-6 bg-red-100 border border-red-300 peer-focus:outline-none rounded-full peer peer-checked:bg-[#8CB53F] peer-checked:border-transparent peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+      <span id="pActiveLabel" class="ml-2.5 text-sm font-bold text-green-700">เปิดขายสินค้านี้</span>
     </label>
 
     <div id="optionEditor" class="border-t pt-3 mb-4">
@@ -724,7 +724,7 @@ function renderMenuManage() {
                 🌐 ฿${webPrice}
               </span>
             </span>
-            · <span class="${active(p.Active) ? 'text-green-600 font-bold' : 'text-stone-400'}">${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}</span>
+            · <span class="${active(p.Active) ? 'text-green-600 font-bold' : 'text-red-500 font-bold'}">${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}</span>
           </div>
         </div>
         <div class="flex items-center gap-3 shrink-0">
@@ -732,8 +732,8 @@ function renderMenuManage() {
             <input type="checkbox" ${active(p.Active) ? 'checked' : ''}
               onchange="toggleProductActive('${escAttr(p.SKU)}', this.checked)"
               class="sr-only peer">
-            <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8CB53F]"></div>
-            <span class="ml-2 text-xs font-semibold ${active(p.Active) ? 'text-green-700' : 'text-stone-400'} hidden sm:inline">
+            <div class="w-11 h-6 bg-red-100 border border-red-300 peer-focus:outline-none rounded-full peer peer-checked:bg-[#8CB53F] peer-checked:border-transparent peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+            <span class="ml-2 text-xs font-bold ${active(p.Active) ? 'text-green-700' : 'text-red-600'} hidden sm:inline">
               ${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}
             </span>
           </label>
@@ -820,6 +820,19 @@ async function toggleProductActive(sku, isChecked) {
   }
 }
 
+function updatePActiveLabel() {
+  const chk = document.getElementById('pActive');
+  const lbl = document.getElementById('pActiveLabel');
+  if (!chk || !lbl) return;
+  if (chk.checked) {
+    lbl.textContent = 'เปิดขายสินค้านี้';
+    lbl.className = 'ml-2.5 text-sm font-bold text-green-700';
+  } else {
+    lbl.textContent = 'ปิดขายสินค้านี้';
+    lbl.className = 'ml-2.5 text-sm font-bold text-red-600';
+  }
+}
+
 function fillCategories(selected) {
   const sNorm = normCat(selected);
   const sel = document.getElementById('pCategory');
@@ -854,6 +867,7 @@ function openAddProduct(preselectedCat = '') {
     if (el) el.value = '';
   });
   document.getElementById('pActive').checked = true;
+  updatePActiveLabel();
   document.getElementById('pImageFile').value = '';
   document.getElementById('pPreview').classList.add('hidden');
   DRAFT_GROUPS = [];
@@ -881,6 +895,7 @@ function editProduct(sku) {
   document.getElementById('pPriceWebsite').value = prices.website != null ? prices.website : '';
 
   document.getElementById('pActive').checked = active(p.Active);
+  updatePActiveLabel();
   document.getElementById('pImageFile').value = '';
   if (p.Image) {
     document.getElementById('pPreview').src = p.Image;
