@@ -149,7 +149,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <button data-close="orderSummaryModal" class="absolute top-5 right-5 text-stone-400 hover:text-stone-700 text-2xl font-light cursor-pointer">✕</button>
 
     <div class="text-[11px] font-bold tracking-widest text-stone-400 uppercase mb-1">ORDER SUMMARY</div>
-    <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900 mb-6">สรุปคำสั่งซื้อ</h2>
+    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-4">
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900">สรุปคำสั่งซื้อ</h2>
+      <div class="flex items-center gap-2 text-xs">
+        <button type="button" onclick="quickFillWalkIn()" class="text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-xl border border-stone-200 font-semibold transition cursor-pointer" title="สำหรับพนักงานหน้าร้าน ใส่ชื่อลูกค้าทั่วไปรวดเร็ว">
+          🏪 + ลูกค้าทั่วไป
+        </button>
+        <button type="button" onclick="clearCustomerSession()" class="text-stone-400 hover:text-red-500 transition underline cursor-pointer text-xs">
+          ล้างข้อมูล
+        </button>
+      </div>
+    </div>
 
     <!-- ข้อมูลผู้สั่งซื้อและช่องทางรับสินค้า -->
     <div class="space-y-3.5 text-sm">
@@ -158,14 +168,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <span>ชื่อผู้สั่งซื้อ / ผู้รับ</span>
           <span class="req-star text-red-500 font-bold hidden">*</span>
         </span>
-        <input id="summaryCustName" class="text-right font-bold text-stone-900 border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[210px]" value="ลูกค้าทั่วไป" placeholder="ชื่อผู้รับสินค้า">
+        <input id="summaryCustName" class="text-right font-bold text-stone-900 border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[210px]" placeholder="ชื่อผู้รับสินค้า">
       </div>
       <div class="flex items-center justify-between">
         <span class="text-stone-600 font-medium flex items-center gap-1">
           <span>เบอร์โทรศัพท์ติดต่อ</span>
           <span class="req-star text-red-500 font-bold hidden">*</span>
         </span>
-        <input id="summaryCustPhone" type="tel" class="text-right font-bold text-stone-900 border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[210px]" value="0888888888" placeholder="08XXXXXXXX">
+        <input id="summaryCustPhone" type="tel" class="text-right font-bold text-stone-900 border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[210px]" placeholder="08XXXXXXXX">
       </div>
       <div class="flex items-center justify-between">
         <span class="text-stone-600 font-medium">วิธีรับสินค้า</span>
@@ -331,10 +341,117 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 
 <script>
+const CUSTOMER_SESSION_KEY = 'lapoire_customer_session';
+const CARTS_STORAGE_KEY = 'lapoire_carts_session';
+const CHANNEL_STORAGE_KEY = 'lapoire_channel_session';
+
+function loadStoredCarts() {
+  try {
+    const raw = localStorage.getItem(CARTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          POS: Array.isArray(parsed.POS) ? parsed.POS : [],
+          DELIVERY: Array.isArray(parsed.DELIVERY) ? parsed.DELIVERY : [],
+          WEBSITE: Array.isArray(parsed.WEBSITE) ? parsed.WEBSITE : []
+        };
+      }
+    }
+  } catch(e) {}
+  return { POS: [], DELIVERY: [], WEBSITE: [] };
+}
+
+function saveCartsToStorage() {
+  try {
+    localStorage.setItem(CARTS_STORAGE_KEY, JSON.stringify(CHANNEL_CARTS));
+  } catch(e) {}
+}
+
+function loadStoredChannel() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const qChan = (urlParams.get('channel') || '').toUpperCase();
+  if (['POS', 'DELIVERY', 'WEBSITE'].includes(qChan)) {
+    return qChan;
+  }
+  const saved = localStorage.getItem(CHANNEL_STORAGE_KEY);
+  if (['POS', 'DELIVERY', 'WEBSITE'].includes(saved)) {
+    return saved;
+  }
+  return 'POS';
+}
+
+function getCustomerSession() {
+  try {
+    const raw = localStorage.getItem(CUSTOMER_SESSION_KEY) || sessionStorage.getItem(CUSTOMER_SESSION_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {};
+}
+
+function saveCustomerSession(data = {}) {
+  try {
+    const cur = getCustomerSession();
+    const updated = { ...cur, ...data };
+    localStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(updated));
+    sessionStorage.setItem(CUSTOMER_SESSION_KEY, JSON.stringify(updated));
+  } catch(e) {}
+}
+
+function saveCurrentCustomerInputs() {
+  const data = {
+    custName: document.getElementById('summaryCustName')?.value?.trim() || '',
+    custPhone: document.getElementById('summaryCustPhone')?.value?.trim() || '',
+    pickupMethod: document.getElementById('summaryPickupMethod')?.value || '',
+    payMethod: document.getElementById('summaryPayMethod')?.value || '',
+    deliveryPlatform: document.getElementById('summaryDeliveryPlatform')?.value || '',
+    address: document.getElementById('summaryAddress')?.value?.trim() || '',
+    landmark: document.getElementById('summaryLandmark')?.value?.trim() || '',
+    lineContact: document.getElementById('summaryLineContact')?.value?.trim() || ''
+  };
+  saveCustomerSession(data);
+}
+
+function clearCustomerSession() {
+  localStorage.removeItem(CUSTOMER_SESSION_KEY);
+  sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
+  document.getElementById('summaryCustName').value = '';
+  document.getElementById('summaryCustPhone').value = '';
+  const addr = document.getElementById('summaryAddress');
+  if (addr) addr.value = '';
+  const lmk = document.getElementById('summaryLandmark');
+  if (lmk) lmk.value = '';
+  const line = document.getElementById('summaryLineContact');
+  if (line) line.value = '';
+  showToast('ล้างข้อมูลส่วนตัวที่บันทึกไว้ในเบราว์เซอร์นี้แล้ว');
+}
+
+function quickFillWalkIn() {
+  document.getElementById('summaryCustName').value = 'ลูกค้าทั่วไป';
+  document.getElementById('summaryCustPhone').value = '0888888888';
+  saveCurrentCustomerInputs();
+  showToast('ใส่ข้อมูล "ลูกค้าทั่วไป" เรียบร้อย');
+}
+
+function setupCustomerSessionListeners() {
+  const ids = [
+    'summaryCustName', 'summaryCustPhone', 'summaryPickupMethod',
+    'summaryPayMethod', 'summaryDeliveryPlatform',
+    'summaryAddress', 'summaryLandmark', 'summaryLineContact'
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', saveCurrentCustomerInputs);
+      el.addEventListener('change', saveCurrentCustomerInputs);
+    }
+  });
+}
+
 let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],STOCKS=[];
-let currentChannel='POS';
-let CHANNEL_CARTS={ POS: [], DELIVERY: [], WEBSITE: [] };
-let CART=CHANNEL_CARTS.POS;
+let currentChannel = loadStoredChannel();
+let CHANNEL_CARTS = loadStoredCarts();
+let CART = CHANNEL_CARTS[currentChannel] || [];
 let selectedCategory='ทั้งหมด',paymentType='QR',configProduct=null,configSelections={};
 
 const money=n=>'฿'+Number(n||0).toLocaleString('th-TH',{
@@ -518,8 +635,10 @@ async function boot(){
 
     renderCategories();
     renderProducts();
+    switchChannel(currentChannel);
     renderCart();
     updatePaymentQrImage();
+    setupCustomerSessionListeners();
     setSync('synced','เชื่อมต่อแล้ว');
   }catch(e){
     showError(e);
@@ -581,6 +700,9 @@ function normCat(c){
 
 function switchChannel(channel){
   currentChannel = channel;
+  try {
+    localStorage.setItem(CHANNEL_STORAGE_KEY, channel);
+  } catch(e) {}
   const channels = [
     { key: 'POS', label: 'หน้าร้าน', title: 'รายการในบิล (หน้าร้าน)' },
     { key: 'DELIVERY', label: 'เดลิเวอรี่', title: 'รายการในบิล (เดลิเวอรี่)' },
@@ -867,6 +989,7 @@ function cartTotal(){
 }
 
 function renderCart(){
+  saveCartsToStorage();
   const count = CART.reduce((s,x)=>s+x.qty,0);
   const total = money(cartTotal());
 
@@ -972,24 +1095,36 @@ document.getElementById('checkout').onclick = () => {
   document.getElementById('summaryShipping').textContent = '0 บาท';
   document.getElementById('summaryGrandTotal').textContent = subtotalFormatted;
 
+  const session = getCustomerSession();
+
+  // โหลดข้อมูลเฉพาะ session / cookie ของเครื่องนี้
+  document.getElementById('summaryCustName').value = session.custName || '';
+  document.getElementById('summaryCustPhone').value = session.custPhone || '';
+  if (document.getElementById('summaryAddress')) {
+    document.getElementById('summaryAddress').value = session.address || '';
+  }
+  if (document.getElementById('summaryLandmark')) {
+    document.getElementById('summaryLandmark').value = session.landmark || '';
+  }
+  if (document.getElementById('summaryLineContact')) {
+    document.getElementById('summaryLineContact').value = session.lineContact || '';
+  }
+
   if (currentChannel === 'DELIVERY') {
-    document.getElementById('summaryPickupMethod').value = 'เดลิเวอรี่';
-    document.getElementById('summaryPayMethod').value = 'PLATFORM';
+    document.getElementById('summaryPickupMethod').value = session.pickupMethod || 'เดลิเวอรี่';
+    document.getElementById('summaryPayMethod').value = session.payMethod || 'PLATFORM';
     document.getElementById('summaryDeliveryPlatformBox').classList.remove('hidden');
-    document.getElementById('summaryCustName').value = '';
-    document.getElementById('summaryCustPhone').value = '';
+    if (session.deliveryPlatform) {
+      document.getElementById('summaryDeliveryPlatform').value = session.deliveryPlatform;
+    }
   } else if (currentChannel === 'WEBSITE') {
-    document.getElementById('summaryPickupMethod').value = 'จัดส่งพัสดุ';
-    document.getElementById('summaryPayMethod').value = 'QR';
+    document.getElementById('summaryPickupMethod').value = session.pickupMethod || 'จัดส่งพัสดุ';
+    document.getElementById('summaryPayMethod').value = session.payMethod || 'QR';
     document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
-    document.getElementById('summaryCustName').value = '';
-    document.getElementById('summaryCustPhone').value = '';
   } else {
-    document.getElementById('summaryPickupMethod').value = 'รับหน้าร้าน';
-    document.getElementById('summaryPayMethod').value = 'QR';
+    document.getElementById('summaryPickupMethod').value = session.pickupMethod || 'รับหน้าร้าน';
+    document.getElementById('summaryPayMethod').value = session.payMethod || 'QR';
     document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
-    document.getElementById('summaryCustName').value = 'ลูกค้าทั่วไป';
-    document.getElementById('summaryCustPhone').value = '0888888888';
   }
 
   const listContainer = document.getElementById('summaryItemsList');
@@ -1151,6 +1286,7 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
     closeModal('orderSummaryModal');
 
     if (payMethod === 'QR' || currentChannel === 'WEBSITE') {
+      saveCurrentCustomerInputs();
       // แสดงหน้าชำระเงินออนไลน์ PromptPay QR (ตามภาพตัวอย่าง)
       document.getElementById('onlineBannerInvoice').textContent = invoice;
       document.getElementById('onlineBannerTotal').textContent = Math.round(total).toLocaleString();
@@ -1159,8 +1295,10 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
       updatePaymentQrImage();
       openModal('onlinePayModal');
     } else {
+      saveCurrentCustomerInputs();
       // ชำระเงินสด หรือแอปเดลิเวอรี่
       CHANNEL_CARTS[currentChannel] = [];
+      saveCartsToStorage();
       CART = CHANNEL_CARTS[currentChannel];
       renderCart();
       await boot();
@@ -1207,6 +1345,7 @@ document.getElementById('btnOpenLine').onclick = () => {
 document.getElementById('btnCloseOnlinePay').onclick = async () => {
   closeModal('onlinePayModal');
   CHANNEL_CARTS[currentChannel] = [];
+  saveCartsToStorage();
   CART = CHANNEL_CARTS[currentChannel];
   renderCart();
   await boot();
