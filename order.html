@@ -164,25 +164,6 @@
     </div>
   </div>
 
-  <!-- 3 แท็บช่องทางขาย: 1.หน้าร้าน 2.เดลิเวอรี่ 3.หน้าเว็บ เหมือน index.html -->
-  <div class="grid grid-cols-3 gap-2 p-1.5 bg-stone-200/70 rounded-2xl mb-3 shadow-inner">
-    <button type="button" onclick="switchChannel('POS')" id="tabBtn_POS"
-      class="channel-tab py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-white text-stone-900 shadow-sm cursor-pointer">
-      <span>🏪</span>
-      <span>หน้าร้าน</span>
-    </button>
-    <button type="button" onclick="switchChannel('DELIVERY')" id="tabBtn_DELIVERY"
-      class="channel-tab py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer">
-      <span>🛵</span>
-      <span>เดลิเวอรี่</span>
-    </button>
-    <button type="button" onclick="switchChannel('WEBSITE')" id="tabBtn_WEBSITE"
-      class="channel-tab py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer">
-      <span>🌐</span>
-      <span>หน้าเว็บ</span>
-    </button>
-  </div>
-
   <!-- CATEGORY FILTER BAR -->
   <div class="sticky top-14 z-30 bg-[#F8F9FA]/95 backdrop-blur-md pt-2 pb-2.5">
     <!-- Category Pills Scrollable (Active Red Pill สไตล์เดียวกับรูป) -->
@@ -675,19 +656,11 @@ let CHANNEL_PRICES = {};
 let SELECTED_CATEGORY = 'ทั้งหมด';
 let SEARCH_QUERY = '';
 
-// Customer Cart & Channel State (ระบบเดียวกับ index.html: 1.หน้าร้าน 2.เดลิเวอรี่ 3.หน้าเว็บ)
-let currentChannel = 'POS'; // Default to 'POS' (หน้าร้าน)
+// Customer Cart & Channel State (หน้าเว็บสั่งซื้อออนไลน์: ล็อคราคาช่องทางหน้าเว็บ 'WEBSITE')
+const currentChannel = 'WEBSITE';
 const CHANNEL_STORAGE_KEY = 'lapoire_customer_channel';
-try {
-  const saved = localStorage.getItem(CHANNEL_STORAGE_KEY);
-  if (saved && ['POS', 'DELIVERY', 'WEBSITE'].includes(saved)) {
-    currentChannel = saved;
-  }
-} catch (e) {}
 
 let CHANNEL_CARTS = {
-  DELIVERY: [],
-  POS: [],
   WEBSITE: []
 };
 let CART = CHANNEL_CARTS[currentChannel];
@@ -851,41 +824,8 @@ async function fetchStoreData() {
 /* ========================================================
    CHANNEL SWITCHER (1.เดลิเวอรี่ 2.หน้าร้าน 3.หน้าเว็บ เหมือน index.html)
 ======================================================== */
-function switchChannel(channel) {
-  currentChannel = channel;
-  try {
-    localStorage.setItem(CHANNEL_STORAGE_KEY, channel);
-  } catch (e) {}
-
-  const channels = [
-    { key: 'POS', label: 'หน้าร้าน', icon: '🏪' },
-    { key: 'DELIVERY', label: 'เดลิเวอรี่', icon: '🛵' },
-    { key: 'WEBSITE', label: 'หน้าเว็บ', icon: '🌐' }
-  ];
-
-  channels.forEach(c => {
-    const btn = document.getElementById('tabBtn_' + c.key);
-    if (!btn) return;
-    if (c.key === channel) {
-      btn.className = 'channel-tab py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-white text-stone-900 shadow-sm cursor-pointer';
-    } else {
-      btn.className = 'channel-tab py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer';
-    }
-  });
-
-  // Cart GPS Card status
-  const cartTitle = document.getElementById('cartGpsTitle');
-  const cartSubtitle = document.getElementById('cartGpsSubtitle');
-
-  if (channel === 'POS') {
-    setDeliveryType('PICKUP');
-  } else {
-    if (cartTitle) cartTitle.textContent = channel === 'DELIVERY' ? '🛵 ปักหมุดตำแหน่งจัดส่งเดลิเวอรี่' : '🌐 ปักหมุดตำแหน่งจัดส่งของคุณ';
-    if (cartSubtitle) cartSubtitle.textContent = 'ปักหมุดเพื่อให้ไรเดอร์นำส่งได้แม่นยำรวดเร็ว';
-    setDeliveryType('DELIVERY');
-  }
-
-  CART = CHANNEL_CARTS[currentChannel] || [];
+function switchChannel(channel = 'WEBSITE') {
+  CART = CHANNEL_CARTS['WEBSITE'] || [];
   updateFloatingCartBar();
   renderProducts();
 }
