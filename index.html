@@ -42,7 +42,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div>
     <input id="search" class="w-full rounded-xl border bg-white px-4 py-3 mb-3 shadow-sm focus:outline-none focus:border-[#A8C64A]" placeholder="🔍 ค้นหาขนม...">
     <div id="categories" class="flex gap-2 overflow-x-auto pb-3 scrollbar-none"></div>
-    <div id="products" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4"></div>
+    <div id="products" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"></div>
   </div>
 
   <aside class="bg-white rounded-2xl p-4 shadow-sm border h-fit lg:sticky lg:top-20">
@@ -60,6 +60,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </aside>
 </section>
 </main>
+
+<!-- แถบตะกร้าลอยด้านล่างสำหรับมือถือ (Mobile Floating Cart Bar) -->
+<div id="mobileCartBar" class="lg:hidden fixed bottom-3 left-3 right-3 z-40 hidden transition-all duration-300">
+  <button type="button" onclick="document.getElementById('checkout').click()"
+    class="w-full bg-[#171716] hover:bg-stone-900 text-white p-3.5 rounded-2xl shadow-2xl flex items-center justify-between font-bold active:scale-95 transition">
+    <div class="flex items-center gap-2.5">
+      <span id="mobileCartCount" class="w-6 h-6 rounded-full bg-[#E58026] text-white text-xs flex items-center justify-center font-bold">0</span>
+      <span class="text-sm">ดูตะกร้า</span>
+    </div>
+    <div class="text-sm">
+      <span class="text-stone-400 font-normal mr-1">รวม</span>
+      <span id="mobileCartTotal" class="text-white font-bold">฿0.00</span>
+    </div>
+  </button>
+</div>
 
 <!-- หน้าต่างเลือกตัวเลือกก่อนลงตะกร้า -->
 <div id="optionModal" class="fixed inset-0 z-50 hidden bg-black/50 p-3 items-center justify-center">
@@ -411,69 +426,31 @@ function renderProducts(){
     const stock = getStockFor(p.SKU);
     const outOfStock = stock !== null && Number(stock.current_qty) <= 0;
 
-    let gs = groupsFor(p.SKU);
-    let optionsHtml = '';
-    if(gs.length){
-      optionsHtml = gs.map(g => {
-        let opts = optionsFor(g);
-        return `
-          <div class="mt-2 mb-2" onclick="event.stopPropagation()">
-            <label class="text-xs text-stone-600 font-medium block mb-1">${esc(g.GroupName)}</label>
-            <select id="card_sel_${escAttr(p.SKU)}_${escAttr(g.GroupID)}" ${outOfStock ? 'disabled' : ''}
-              class="w-full border border-stone-200 rounded-xl p-2 text-xs bg-white text-stone-700 focus:outline-none focus:border-[#8CB53F] ${outOfStock ? 'opacity-50 cursor-not-allowed' : ''}">
-              <option value="">เลือก${esc(g.GroupName)}</option>
-              ${opts.map(o => `<option value="${escAttr(o.OptionID)}">${esc(o.OptionName)}${Number(o.ExtraPrice) > 0 ? ' (+' + money(o.ExtraPrice) + ')' : ''}</option>`).join('')}
-            </select>
-          </div>
-        `;
-      }).join('');
-    }
-
     return `
-    <article class="bg-white rounded-3xl p-3.5 sm:p-4 border border-[#E7E3DC] shadow-sm flex flex-col justify-between hover:shadow-md transition text-left ${outOfStock ? 'opacity-85' : 'cursor-pointer group'}"
+    <article class="bg-white rounded-2xl p-1.5 sm:p-2 border border-stone-200/90 shadow-xs flex flex-col justify-between hover:shadow-md transition text-left active:scale-95 select-none ${outOfStock ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer group'}"
       onclick="${outOfStock ? '' : `handleCardClick('${escAttr(p.SKU)}')`}">
       <div>
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[#89935F] font-serif text-xs sm:text-sm tracking-wider font-medium">${esc(p.SKU)}</span>
-          ${stock ? (outOfStock
-            ? `<span class="text-[11px] font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded-full">หมด</span>`
-            : (Number(stock.current_qty) <= Number(stock.min_qty)
-              ? `<span class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">เหลือ ${Number(stock.current_qty)} ${esc(stock.unit || 'ชิ้น')}</span>`
-              : `<span class="text-[11px] text-stone-400">คงเหลือ ${Number(stock.current_qty)}</span>`
-            )
-          ) : ''}
-        </div>
-        <div class="w-full aspect-square rounded-2xl overflow-hidden bg-[#F7F5F0] mb-3 flex items-center justify-center relative">
+        <div class="w-full aspect-square rounded-xl overflow-hidden bg-[#F7F5F0] mb-1.5 flex items-center justify-center relative">
           ${p.Image
             ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover transition duration-300 ${outOfStock ? 'filter grayscale contrast-75 brightness-75 opacity-50' : 'group-hover:scale-105'}" loading="lazy" alt="${escAttr(p.Name)}">`
-            : `<div class="text-4xl ${outOfStock ? 'grayscale opacity-40' : ''}">🍰</div>`}
+            : `<div class="text-3xl ${outOfStock ? 'grayscale opacity-40' : ''}">🍰</div>`}
           ${outOfStock ? `
-            <div class="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center rounded-2xl">
-              <span class="bg-red-600/90 text-white font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-md tracking-wider">
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center rounded-xl">
+              <span class="bg-red-600/90 text-white font-bold text-[10px] sm:text-xs px-2.5 py-0.5 rounded-full shadow-md tracking-wider">
                 หมด
               </span>
             </div>
           ` : ''}
         </div>
-        <h3 class="font-bold ${outOfStock ? 'text-stone-500' : 'text-stone-900'} text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem] mb-1">${esc(p.Name)}</h3>
-        <div class="text-xs text-stone-400 font-medium mb-1">${esc(p.Category)}</div>
-        ${optionsHtml}
+        <h3 class="font-medium ${outOfStock ? 'text-stone-400' : 'text-stone-800'} text-[11px] sm:text-xs leading-snug line-clamp-1 mb-0.5" title="${escAttr(p.Name)}">
+          ${esc(p.Name)}
+        </h3>
       </div>
-      <div class="flex items-center justify-between pt-3 border-t border-stone-100 mt-auto">
-        <div class="text-stone-900 leading-none">
-          <span class="font-bold text-base sm:text-lg">${p.Price}</span>
-          <span class="text-xs text-stone-500 font-normal ml-0.5">บาท</span>
-        </div>
-        ${outOfStock ? `
-          <button type="button" disabled class="bg-stone-200 text-stone-400 font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 rounded-xl cursor-not-allowed">
-            สินค้าหมด
-          </button>
-        ` : `
-          <button type="button" class="bg-[#8CB53F] hover:bg-[#7fa436] text-white font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
-            onclick="event.stopPropagation(); handleCardClick('${escAttr(p.SKU)}')">
-            สั่งซื้อ +
-          </button>
-        `}
+      <div class="mt-0.5 flex items-baseline justify-between">
+        <span class="font-bold text-stone-900 text-xs sm:text-sm">฿${p.Price}</span>
+        ${stock && !outOfStock && Number(stock.current_qty) <= Number(stock.min_qty) ? `
+          <span class="text-[10px] text-amber-600 font-semibold">เหลือ ${Number(stock.current_qty)}</span>
+        ` : ''}
       </div>
     </article>
     `;
@@ -491,27 +468,6 @@ function handleCardClick(sku){
   const gs=groupsFor(sku);
   if(!gs.length){
     addToCart(p,[]);
-    return;
-  }
-
-  let selectedOpts = [];
-  let allChosen = true;
-  for(const g of gs){
-    const el = document.getElementById(`card_sel_${sku}_${g.GroupID}`);
-    if(el && el.value){
-      const opt = OPTIONS.find(o => String(o.OptionID) === String(el.value));
-      if(opt) selectedOpts.push(opt);
-    } else {
-      allChosen = false;
-    }
-  }
-
-  if(allChosen && selectedOpts.length === gs.length){
-    addToCart(p, selectedOpts);
-    for(const g of gs){
-      const el = document.getElementById(`card_sel_${sku}_${g.GroupID}`);
-      if(el) el.value = '';
-    }
   } else {
     chooseProduct(sku);
   }
@@ -683,8 +639,10 @@ function cartTotal(){
 }
 
 function renderCart(){
-  document.getElementById('cartCount').textContent=
-    `(${CART.reduce((s,x)=>s+x.qty,0)})`;
+  const count = CART.reduce((s,x)=>s+x.qty,0);
+  const total = money(cartTotal());
+
+  document.getElementById('cartCount').textContent = `(${count})`;
 
   document.getElementById('cart').innerHTML=CART.map((x,i)=>{
     const imgUrl = x.image || MENU.find(m => m.SKU === x.sku)?.Image;
@@ -717,7 +675,18 @@ function renderCart(){
   }).join('') ||
   '<div class="text-sm text-stone-400 py-6 text-center">เลือกขนมเพื่อเริ่มบิล</div>';
 
-  document.getElementById('total').textContent=money(cartTotal());
+  document.getElementById('total').textContent = total;
+
+  const mobBar = document.getElementById('mobileCartBar');
+  if (mobBar) {
+    if (count > 0) {
+      mobBar.classList.remove('hidden');
+      document.getElementById('mobileCartCount').textContent = count;
+      document.getElementById('mobileCartTotal').textContent = total;
+    } else {
+      mobBar.classList.add('hidden');
+    }
+  }
 }
 
 function qty(i,d){
