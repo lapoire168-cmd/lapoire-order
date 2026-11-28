@@ -46,8 +46,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
       เข้าสู่ระบบ
     </button>
 
-    <div class="mt-5 border-t pt-4">
-      <a href="index.html" class="text-xs text-stone-500 hover:text-stone-800 underline">← กลับหน้าขายหน้าร้าน (POS)</a>
+    <div class="mt-5 border-t pt-4 flex justify-between text-xs">
+      <a href="pos.html" class="text-stone-500 hover:text-stone-800 underline">← กลับหน้าแคชเชียร์ (POS)</a>
+      <a href="index.html" class="text-stone-500 hover:text-stone-800 underline">ไปหน้าสั่งซื้อลูกค้า →</a>
     </div>
   </div>
 </div>
@@ -61,9 +62,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <span class="text-xs bg-stone-800 px-2.5 py-1 rounded-full text-stone-300 hidden sm:inline">Store Management</span>
     </div>
     <div class="flex items-center gap-2">
-      <a href="index.html" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl border border-stone-600 transition flex items-center gap-1">
+      <a href="pos.html" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl border border-stone-600 transition flex items-center gap-1">
         <span>🛒</span>
         <span>หน้าร้าน POS</span>
+      </a>
+      <a href="index.html" target="_blank" class="text-xs bg-emerald-950/60 hover:bg-emerald-900 text-emerald-200 px-3 py-1.5 rounded-xl border border-emerald-800/50 transition flex items-center gap-1">
+        <span>🌐</span>
+        <span>เว็บสั่งซื้อ</span>
       </a>
       <button id="btnLogout" class="text-xs bg-red-950/60 hover:bg-red-900 text-red-200 px-3 py-1.5 rounded-xl border border-red-800/50 transition">
         ออกจากระบบ
