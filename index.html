@@ -183,12 +183,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
       <div class="flex items-center justify-between">
         <span class="text-stone-600 font-medium">วิธีรับสินค้า</span>
-        <select id="summaryPickupMethod" class="text-right font-bold text-stone-900 bg-transparent border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
-          <option value="รับหน้าร้าน">รับหน้าร้าน</option>
-          <option value="ทานที่ร้าน">ทานที่ร้าน</option>
-          <option value="เดลิเวอรี่">เดลิเวอรี่ (ส่งด่วน)</option>
-          <option value="จัดส่งพัสดุ">จัดส่งพัสดุ (ทั่วประเทศ)</option>
-        </select>
+        <div class="flex items-center gap-1.5">
+          <div id="summaryPickupDisplay" class="text-right">
+            <!-- แสดงป้ายตามช่องทางที่เลือกไว้แต่แรก -->
+          </div>
+          <input type="hidden" id="summaryPickupMethod" value="รับหน้าร้าน">
+        </div>
       </div>
       <div class="flex items-center justify-between">
         <span class="text-stone-600 font-medium">วิธีชำระเงิน</span>
@@ -1114,20 +1114,19 @@ document.getElementById('checkout').onclick = () => {
     document.getElementById('summaryLineContact').value = session.lineContact || '';
   }
 
+  updateSummaryPickupDisplay();
+
   if (currentChannel === 'DELIVERY') {
-    document.getElementById('summaryPickupMethod').value = session.pickupMethod || 'เดลิเวอรี่';
     document.getElementById('summaryPayMethod').value = session.payMethod || 'PLATFORM';
     document.getElementById('summaryDeliveryPlatformBox').classList.remove('hidden');
     if (session.deliveryPlatform) {
       document.getElementById('summaryDeliveryPlatform').value = session.deliveryPlatform;
     }
   } else if (currentChannel === 'WEBSITE') {
-    document.getElementById('summaryPickupMethod').value = session.pickupMethod || 'จัดส่งพัสดุ';
     document.getElementById('summaryPayMethod').value = session.payMethod || 'QR';
     document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
   } else {
-    document.getElementById('summaryPickupMethod').value = session.pickupMethod || 'รับหน้าร้าน';
-    document.getElementById('summaryPayMethod').value = session.payMethod || 'QR';
+    document.getElementById('summaryPayMethod').value = session.payMethod || 'CASH';
     document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
   }
 
@@ -1155,20 +1154,57 @@ document.getElementById('checkout').onclick = () => {
 };
 
 document.getElementById('summaryPayMethod').onchange = onSummaryPayMethodChange;
-document.getElementById('summaryPickupMethod').onchange = onSummaryPickupMethodChange;
+
+function updateSummaryPickupDisplay() {
+  const displayEl = document.getElementById('summaryPickupDisplay');
+  const inputEl = document.getElementById('summaryPickupMethod');
+  if (!inputEl) return;
+
+  if (currentChannel === 'DELIVERY') {
+    inputEl.value = 'เดลิเวอรี่';
+    if (displayEl) {
+      displayEl.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-pink-50 text-pink-700 border border-pink-200 shadow-xs">
+          <span>🛵</span>
+          <span>เดลิเวอรี่ (ส่งด่วน)</span>
+        </span>
+      `;
+    }
+  } else if (currentChannel === 'WEBSITE') {
+    inputEl.value = 'จัดส่งพัสดุ';
+    if (displayEl) {
+      displayEl.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shadow-xs">
+          <span>🌐</span>
+          <span>หน้าเว็บ (จัดส่งพัสดุ)</span>
+        </span>
+      `;
+    }
+  } else {
+    inputEl.value = 'รับหน้าร้าน';
+    if (displayEl) {
+      displayEl.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs">
+          <span>🏬</span>
+          <span>หน้าร้าน (รับหน้าร้าน)</span>
+        </span>
+      `;
+    }
+  }
+}
 
 function onSummaryPickupMethodChange() {
-  const method = document.getElementById('summaryPickupMethod').value;
-  const isDelivery = method === 'จัดส่งพัสดุ' || method === 'เดลิเวอรี่' || currentChannel === 'WEBSITE';
+  updateSummaryPickupDisplay();
+  const isOnlineWebsite = currentChannel === 'WEBSITE';
   
   const addrBox = document.getElementById('summaryDeliveryAddressBox');
-  if (addrBox) addrBox.classList.toggle('hidden', !isDelivery);
+  if (addrBox) addrBox.classList.toggle('hidden', !isOnlineWebsite);
 
   document.querySelectorAll('.req-star').forEach(star => {
-    star.classList.toggle('hidden', !isDelivery);
+    star.classList.toggle('hidden', !isOnlineWebsite);
   });
 
-  if (isDelivery) {
+  if (isOnlineWebsite) {
     if (document.getElementById('summaryCustName').value === 'ลูกค้าทั่วไป') {
       document.getElementById('summaryCustName').value = '';
     }
@@ -1218,10 +1254,11 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
   const pickupMethod = document.getElementById('summaryPickupMethod').value;
   const payMethod = document.getElementById('summaryPayMethod').value;
   const platform = document.getElementById('summaryDeliveryPlatform').value;
-  const isDelivery = pickupMethod === 'จัดส่งพัสดุ' || pickupMethod === 'เดลิเวอรี่' || currentChannel === 'WEBSITE';
+  const isOnlineWebsite = currentChannel === 'WEBSITE' || pickupMethod === 'จัดส่งพัสดุ';
+  const isDelivery = isOnlineWebsite;
 
   // ตรวจสอบข้อมูลจำเป็นกรณีส่งออนไลน์
-  if (isDelivery) {
+  if (isOnlineWebsite) {
     if (!custName || custName === 'ลูกค้าทั่วไป') {
       alert('⚠️ กรุณากรอก "ชื่อผู้รับสินค้า" สำหรับการจัดส่งออนไลน์');
       document.getElementById('summaryCustName').focus();
