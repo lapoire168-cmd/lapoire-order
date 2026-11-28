@@ -303,9 +303,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <img id="pPreview" class="h-32 w-full object-cover rounded-xl mt-2 hidden border" alt="รูปตัวอย่าง">
     </div>
 
-    <label class="flex items-center gap-2 mb-3 cursor-pointer">
-      <input type="checkbox" id="pActive" checked class="w-4 h-4 text-[#A8C64A]">
-      <span class="text-sm font-semibold">เปิดขายสินค้านี้</span>
+    <label class="relative inline-flex items-center cursor-pointer select-none mb-3">
+      <input type="checkbox" id="pActive" checked class="sr-only peer">
+      <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8CB53F]"></div>
+      <span class="ml-2.5 text-sm font-semibold text-stone-700">เปิดขายสินค้านี้</span>
     </label>
 
     <div id="optionEditor" class="border-t pt-3 mb-4">
@@ -634,14 +635,41 @@ function renderMenuManage() {
           <span class="${active(p.Active) ? 'text-green-600 font-bold' : 'text-stone-400'}">${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}</span>
         </div>
       </div>
-      <button class="border border-stone-300 hover:bg-stone-50 rounded-xl px-4 py-2 text-sm font-semibold transition"
-        onclick="editProduct('${escAttr(p.SKU)}')">แก้ไข</button>
+      <div class="flex items-center gap-3 shrink-0">
+        <label class="relative inline-flex items-center cursor-pointer select-none" title="${active(p.Active) ? 'คลิกเพื่อปิดขาย' : 'คลิกเพื่อเปิดขาย'}">
+          <input type="checkbox" ${active(p.Active) ? 'checked' : ''}
+            onchange="toggleProductActive('${escAttr(p.SKU)}', this.checked)"
+            class="sr-only peer">
+          <div class="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#8CB53F]"></div>
+          <span class="ml-2 text-xs font-semibold ${active(p.Active) ? 'text-green-700' : 'text-stone-400'} hidden sm:inline">
+            ${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}
+          </span>
+        </label>
+        <button class="border border-stone-300 hover:bg-stone-50 rounded-xl px-4 py-2 text-sm font-semibold transition cursor-pointer"
+          onclick="editProduct('${escAttr(p.SKU)}')">แก้ไข</button>
+      </div>
     </div>
   `).join('') || '<p class="text-stone-400 text-sm">ยังไม่มีสินค้า</p>';
 
   document.getElementById('categoryList').innerHTML = CATEGORIES.map(c => `
     <span class="bg-stone-100 border text-stone-700 rounded-full px-3.5 py-1 text-xs font-semibold">${esc(c.Name)}</span>
   `).join('');
+}
+
+async function toggleProductActive(sku, isChecked) {
+  try {
+    const p = MENU.find(m => m.SKU === sku);
+    if (!p) return;
+    p.Active = isChecked;
+
+    const { error } = await db.from('menu').update({ active: isChecked }).eq('sku', sku);
+    if (error) throw error;
+
+    renderMenuManage();
+  } catch (err) {
+    alert('เกิดข้อผิดพลาดในการเปลี่ยนสถานะ: ' + (err.message || err));
+    await loadMenuData();
+  }
 }
 
 function fillCategories(selected) {
