@@ -103,7 +103,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
             <span>🏷️</span>
             <span>หมวดหมู่สินค้า</span>
           </h3>
-          <span class="text-xs text-stone-400">คลิกที่หมวดเพื่อกรอง หรือกดปุ่ม <b>+ เพิ่ม</b> บนหมวดนั้นเพื่อเพิ่มสินค้าใหม่</span>
+          <span class="text-xs text-stone-400">คลิกที่หมวดหมู่เพื่อกรองรายการสินค้า</span>
         </div>
         <div class="flex gap-2">
           <input id="newCategory" class="border rounded-xl p-2.5 flex-1 text-sm bg-white" placeholder="ชื่อหมวดหมู่ใหม่ เช่น ครัวซองต์ หรือ ขนมปัง">
@@ -844,7 +844,7 @@ function renderMenuManage() {
     }).join('');
   }
 
-  // Render Category pills with interactive filter, item count, "+ เพิ่ม" button, and delete "✕" button
+  // Render Category pills with interactive filter, item count, and delete "✕" button
   const isAllSelected = ADMIN_SELECTED_CAT === 'ทั้งหมด';
   const allPill = `
     <button type="button" onclick="filterAdminCategory('ทั้งหมด')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer border ${isAllSelected ? 'bg-stone-900 text-white border-stone-900 shadow-sm font-bold' : 'bg-white text-stone-700 hover:bg-stone-50 border-stone-200'}">
@@ -857,18 +857,13 @@ function renderMenuManage() {
     const isSelected = normCat(c.Name) === normCat(ADMIN_SELECTED_CAT);
     const count = MENU.filter(p => normCat(p.Category) === normCat(c.Name)).length;
     return `
-      <div class="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full text-xs transition cursor-pointer border ${isSelected ? 'bg-stone-900 text-white border-stone-900 shadow-sm' : 'bg-white text-stone-700 hover:bg-stone-50 border-stone-200'}"
+      <div class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full text-xs transition cursor-pointer border ${isSelected ? 'bg-stone-900 text-white border-stone-900 shadow-sm' : 'bg-white text-stone-700 hover:bg-stone-50 border-stone-200'}"
         onclick="filterAdminCategory('${escAttr(c.Name)}')">
         <span class="font-semibold select-none">${esc(c.Name)}</span>
         <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold ${isSelected ? 'bg-stone-700 text-stone-100' : 'bg-stone-100 text-stone-600'}">${count}</span>
-        <button type="button" title="เพิ่มสินค้าลงในหมวด ${escAttr(c.Name)}"
-          onclick="event.stopPropagation(); openAddProduct('${escAttr(c.Name)}')"
-          class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] transition cursor-pointer shadow-xs">
-          + เพิ่ม
-        </button>
         <button type="button" title="ลบหมวดหมู่ ${escAttr(c.Name)}"
           onclick="event.stopPropagation(); deleteCategory('${escAttr(c.CategoryID)}', '${escAttr(c.Name)}')"
-          class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs text-stone-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer">
+          class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs text-stone-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer ml-0.5">
           &times;
         </button>
       </div>
