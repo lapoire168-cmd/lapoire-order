@@ -357,11 +357,15 @@ function renderCategories(){
 
   document.getElementById('categories').innerHTML=names.map(n=>`
     <button
-      class="shrink-0 rounded-full px-4 sm:px-5 py-2 text-sm font-medium transition cursor-pointer ${selectedCategory===n?'bg-[#212A3E] font-bold text-white shadow-sm border border-[#212A3E]':'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'}"
+      class="shrink-0 rounded-full px-4 sm:px-5 py-2 text-sm font-medium transition cursor-pointer ${(selectedCategory===n || normCat(selectedCategory)===normCat(n))?'bg-[#212A3E] font-bold text-white shadow-sm border border-[#212A3E]':'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'}"
       onclick="filterCategory(${JSON.stringify(n)})">
       ${esc(n)}
     </button>
   `).join('');
+}
+
+function normCat(c){
+  return String(c || '').replace(/\u0e47/g, '').trim().toLowerCase();
 }
 
 function filterCategory(n){
@@ -375,7 +379,7 @@ function renderProducts(){
 
   let list=MENU.filter(p=>
     active(p.Active) &&
-    (selectedCategory==='ทั้งหมด'||p.Category===selectedCategory) &&
+    (selectedCategory==='ทั้งหมด'||normCat(p.Category)===normCat(selectedCategory)) &&
     (`${p.Name} ${p.Lang2||''} ${p.SKU}`).toLowerCase().includes(q)
   );
 
