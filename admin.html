@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Lapoire — ระบบจัดการสต็อกและบัญชี (Admin)</title>
+<!-- Tailwind CDN & Font -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Supabase JS Client CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<style>
+body{font-family:Sarabun,sans-serif;background:#F7F5F0;color:#171716}
+button:disabled{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+
+<!-- จอหน้าล็อกอิน (Authentication Shield) -->
+<div id="loginScreen" class="fixed inset-0 z-50 bg-[#171716] flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-sm text-center shadow-2xl">
+    <div class="w-16 h-16 bg-[#A8C64A]/20 text-[#536D1C] rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">
+      🔐
+    </div>
+    <h2 class="text-2xl font-bold">Lapoire Admin</h2>
+    <p class="text-stone-500 text-sm mt-1 mb-6">กรุณาระบุรหัส PIN เพื่อเข้าสู่ระบบจัดการสต็อกและบัญชี</p>
+    
+    <input id="adminPin" type="password" maxlength="6" inputmode="numeric" placeholder="••••" 
+      class="w-full text-center tracking-widest text-3xl font-bold border-2 border-stone-200 rounded-2xl py-3 mb-4 focus:border-[#A8C64A] focus:outline-none">
+    
+    <button id="btnLogin" class="w-full bg-[#171716] hover:bg-stone-800 text-white rounded-2xl py-3.5 font-bold transition">
+      เข้าสู่ระบบ
+    </button>
+    <p class="text-xs text-stone-400 mt-4">รหัสเริ่มต้น: 1234 (สามารถเปลี่ยนได้)</p>
+    <div class="mt-4 border-t pt-4">
+      <a href="/" class="text-xs text-stone-500 hover:text-stone-800 underline">← กลับหน้าขายหน้าร้าน (POS)</a>
+    </div>
+  </div>
+</div>
+
+<!-- ส่วนแผงควบคุมหลักเมื่อล็อกอินผ่าน -->
+<div id="mainDashboard" class="hidden min-h-screen pb-12">
+  <header class="sticky top-0 z-30 bg-[#171716] text-white px-4 py-3 flex justify-between items-center shadow">
+    <div class="flex items-center gap-3">
+      <div class="font-bold text-xl">Lapoire <span class="text-[#A8C64A]">Admin</span></div>
+      <span class="text-xs bg-stone-800 px-2.5 py-1 rounded-full text-stone-300">Stock & Accounting</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="/" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl border border-stone-600 transition">
+        ← หน้าร้าน POS
+      </a>
+      <button id="btnLogout" class="text-xs bg-red-950/60 hover:bg-red-900 text-red-200 px-3 py-1.5 rounded-xl border border-red-800/50 transition">
+        ออกจากระบบ
+      </button>
+    </div>
+  </header>
+
+  <nav class="sticky top-[56px] z-20 bg-white border-b flex gap-2 p-2 px-4 shadow-sm">
+    <button class="admin-nav bg-[#A8C64A] rounded-xl px-5 py-2 text-sm font-bold" data-tab="stock">
+      📦 จัดการสต็อก (Stock)
+    </button>
+    <button class="admin-nav rounded-xl px-5 py-2 text-sm text-stone-600 hover:bg-stone-100" data-tab="accounting">
+      📊 บัญชีรายรับ-รายจ่าย
+    </button>
+  </nav>
+
+  <main class="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+
+    <!-- 1. แถบจัดการสต็อก -->
+    <section id="tab-stock" class="tab-content space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+        <div>
+          <h2 class="text-2xl font-bold">คลังวัตถุดิบและสินค้า</h2>
+          <p class="text-xs text-stone-500">ระบบจะตัดสต็อกอัตโนมัติเมื่อมีการขายสินค้าหน้าร้านที่มี SKU ตรงกัน</p>
+        </div>
+        <button id="btnAddStock" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+          + เพิ่มรายการสต็อกใหม่
+        </button>
+      </div>
+
+      <!-- สรุปแจ้งเตือนสต็อก -->
+      <div id="stockAlertBox" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">⚠️</span>
+          <div>
+            <div class="font-bold text-sm" id="stockAlertTitle">มีสินค้าใกล้หมด</div>
+            <div class="text-xs text-amber-700" id="stockAlertDesc">รายการที่ต่ำกว่าจุดเตือนขั้นต่ำ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ตารางสต็อก -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b text-stone-500 pb-2">
+              <th class="pb-3 font-semibold">ชื่อรายการ</th>
+              <th class="pb-3 font-semibold">SKU ผูกเมนู</th>
+              <th class="pb-3 font-semibold">หมวดหมู่</th>
+              <th class="pb-3 font-semibold text-right">คงเหลือ</th>
+              <th class="pb-3 font-semibold text-right">จุดเตือนขั้นต่ำ</th>
+              <th class="pb-3 font-semibold text-right">ต้นทุน/หน่วย</th>
+              <th class="pb-3 font-semibold text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody" class="divide-y">
+            <tr><td colspan="7" class="py-6 text-center text-stone-400">กำลังโหลดข้อมูลสต็อก...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ประวัติการเบิก/รับเข้าสต็อก -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border">
+        <h3 class="font-bold text-lg mb-3">ประวัติการเคลื่อนไหวสต็อกล่าสุด</h3>
+        <div id="stockLogsList" class="space-y-2 max-h-72 overflow-y-auto">
+          <p class="text-stone-400 text-sm">ยังไม่มีประวัติการเคลื่อนไหว</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. แถบบัญชีรายรับ-รายจ่าย -->
+    <section id="tab-accounting" class="tab-content hidden space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+        <div>
+          <h2 class="text-2xl font-bold">บัญชีรายรับ - รายจ่าย</h2>
+          <p class="text-xs text-stone-500">ยอดขายจากบิลหน้าร้านจะถูกบันทึกเป็นรายรับให้อัตโนมัติ</p>
+        </div>
+        <button id="btnAddTx" class="bg-[#171716] hover:bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+          + บันทึกรายจ่าย / รายรับ
+        </button>
+      </div>
+
+      <!-- การ์ดสรุปตัวเลข 4 ช่อง -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border shadow-sm">
+          <div class="text-stone-500 text-xs font-semibold">รายรับรวมทั้งหมด</div>
+          <div id="accIncomeTotal" class="text-2xl font-bold text-green-600 mt-1">฿0.00</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border shadow-sm">
+          <div class="text-stone-500 text-xs font-semibold">รายจ่ายรวมทั้งหมด</div>
+          <div id="accExpenseTotal" class="text-2xl font-bold text-red-600 mt-1">฿0.00</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border shadow-sm">
+          <div class="text-stone-500 text-xs font-semibold">กำไรสุทธิ (Net Profit)</div>
+          <div id="accProfitTotal" class="text-2xl font-bold text-stone-800 mt-1">฿0.00</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border shadow-sm">
+          <div class="text-stone-500 text-xs font-semibold">มูลค่าสต็อกในคลัง</div>
+          <div id="accStockValue" class="text-2xl font-bold text-[#536D1C] mt-1">฿0.00</div>
+        </div>
+      </div>
+
+      <!-- รายการบันทึกบัญชี -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border overflow-x-auto">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-lg">รายการธุรกรรมการเงิน</h3>
+          <span class="text-xs text-stone-400">แสดงรายการล่าสุด</span>
+        </div>
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b text-stone-500 pb-2">
+              <th class="pb-3 font-semibold">วันที่</th>
+              <th class="pb-3 font-semibold">ประเภท</th>
+              <th class="pb-3 font-semibold">หมวดหมู่</th>
+              <th class="pb-3 font-semibold">คำอธิบาย/บิล</th>
+              <th class="pb-3 font-semibold text-right">จำนวนเงิน</th>
+              <th class="pb-3 font-semibold text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody" class="divide-y">
+            <tr><td colspan="6" class="py-6 text-center text-stone-400">กำลังโหลดรายการธุรกรรม...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal: เพิ่ม/แก้ไขสต็อก -->
+<div id="modalStock" class="fixed inset-0 z-50 hidden bg-black/50 p-4 items-center justify-center">
+  <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-center mb-3">
+      <h3 id="modalStockTitle" class="font-bold text-lg">เพิ่มรายการสต็อก</h3>
+      <button class="text-stone-400 hover:text-stone-700 text-xl" onclick="closeModal('modalStock')">✕</button>
+    </div>
+    <input type="hidden" id="stockId">
+    
+    <label class="text-xs font-semibold text-stone-600">ชื่อวัตถุดิบ/สินค้า</label>
+    <input id="stockName" class="w-full border rounded-xl p-2.5 mb-2.5" placeholder="เช่น แป้งสาลี หรือ บราวนี่ถาด">
+
+    <div class="grid grid-cols-2 gap-2 mb-2.5">
+      <div>
+        <label class="text-xs font-semibold text-stone-600">หมวดหมู่</label>
+        <select id="stockCategory" class="w-full border rounded-xl p-2.5 bg-white">
+          <option value="วัตถุดิบ">วัตถุดิบ</option>
+          <option value="ขนมพร้อมขาย">ขนมพร้อมขาย</option>
+          <option value="บรรจุภัณฑ์">บรรจุภัณฑ์</option>
+          <option value="อื่นๆ">อื่นๆ</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-stone-600">หน่วยนับ</label>
+        <input id="stockUnit" class="w-full border rounded-xl p-2.5" placeholder="เช่น กก., ชิ้น, กล่อง">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 mb-2.5">
+      <div>
+        <label class="text-xs font-semibold text-stone-600">จำนวนคงเหลือ</label>
+        <input id="stockQty" type="number" step="0.1" class="w-full border rounded-xl p-2.5" placeholder="0">
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-stone-600">จุดเตือนขั้นต่ำ</label>
+        <input id="stockMinQty" type="number" step="0.1" class="w-full border rounded-xl p-2.5" placeholder="5">
+      </div>
+      <div>
+        <label class="text-xs font-semibold text-stone-600">ต้นทุน/หน่วย (฿)</label>
+        <input id="stockCost" type="number" step="0.25" class="w-full border rounded-xl p-2.5" placeholder="0.00">
+      </div>
+    </div>
+
+    <label class="text-xs font-semibold text-stone-600">ผูกกับเมนูหน้าร้าน (SKU) - ไม่บังคับ</label>
+    <select id="stockSkuSelect" class="w-full border rounded-xl p-2.5 mb-4 bg-white">
+      <option value="">-- ไม่ได้ผูกกับเมนูขาย --</option>
+    </select>
+
+    <button id="btnSaveStock" class="w-full bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold py-3 rounded-xl transition">
+      บันทึกข้อมูลสต็อก
+    </button>
+  </div>
+</div>
+
+<!-- Modal: ปรับจำนวนสต็อกด่วน (รับเข้า / เบิกออก) -->
+<div id="modalAdjustStock" class="fixed inset-0 z-50 hidden bg-black/50 p-4 items-center justify-center">
+  <div class="bg-white rounded-3xl p-5 w-full max-w-sm text-center">
+    <div class="text-lg font-bold mb-1" id="adjStockItemName">ปรับยอดสต็อก</div>
+    <p class="text-xs text-stone-500 mb-4" id="adjStockCurrent">คงเหลือปัจจุบัน: 0</p>
+    <input type="hidden" id="adjStockId">
+
+    <div class="grid grid-cols-3 gap-2 mb-3">
+      <button type="button" data-adj-type="IN" class="adj-btn bg-green-100 border border-green-300 text-green-800 font-bold py-2 rounded-xl text-xs">
+        + รับของเข้า
+      </button>
+      <button type="button" data-adj-type="OUT" class="adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs">
+        − เบิกใช้งาน
+      </button>
+      <button type="button" data-adj-type="WASTE" class="adj-btn border border-stone-200 text-red-600 py-2 rounded-xl text-xs">
+        🗑 ของเสีย/ทิ้ง
+      </button>
+    </div>
+
+    <label class="text-xs font-semibold text-stone-600 text-left block">จำนวน</label>
+    <input id="adjQty" type="number" step="0.1" class="w-full border rounded-xl p-2.5 text-xl font-bold text-center mb-2" placeholder="0">
+
+    <label class="text-xs font-semibold text-stone-600 text-left block">หมายเหตุ (เช่น ซื้อเพิ่มจากแม็คโคร)</label>
+    <input id="adjNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="ถ้ามี">
+
+    <div class="flex gap-2">
+      <button onclick="closeModal('modalAdjustStock')" class="flex-1 border rounded-xl py-2.5 text-sm font-semibold">ยกเลิก</button>
+      <button id="btnConfirmAdjust" class="flex-1 bg-[#171716] text-white rounded-xl py-2.5 text-sm font-bold">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: เพิ่มรายการรายรับ-รายจ่าย -->
+<div id="modalTx" class="fixed inset-0 z-50 hidden bg-black/50 p-4 items-center justify-center">
+  <div class="bg-white rounded-3xl p-5 w-full max-w-md">
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="font-bold text-lg">บันทึกรายรับ / รายจ่าย</h3>
+      <button class="text-stone-400 hover:text-stone-700 text-xl" onclick="closeModal('modalTx')">✕</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button type="button" id="txTypeExpense" class="tx-type-btn bg-red-100 border-2 border-red-500 text-red-700 font-bold py-2.5 rounded-xl text-sm">
+        💸 รายจ่าย (Expense)
+      </button>
+      <button type="button" id="txTypeIncome" class="tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm">
+        💰 รายรับ (Income)
+      </button>
+    </div>
+
+    <label class="text-xs font-semibold text-stone-600">วันที่</label>
+    <input id="txDate" type="date" class="w-full border rounded-xl p-2.5 mb-2.5 bg-white">
+
+    <label class="text-xs font-semibold text-stone-600">หมวดหมู่</label>
+    <select id="txCategory" class="w-full border rounded-xl p-2.5 mb-2.5 bg-white">
+      <option value="ค่าวัตถุดิบ">ค่าวัตถุดิบ</option>
+      <option value="ค่าบรรจุภัณฑ์">ค่าบรรจุภัณฑ์</option>
+      <option value="ค่าเช่าที่/ค่าสถานที่">ค่าเช่าที่/ค่าสถานที่</option>
+      <option value="ค่าน้ำ-ค่าไฟ">ค่าน้ำ-ค่าไฟ</option>
+      <option value="ค่าแรงพนักงาน">ค่าแรงพนักงาน</option>
+      <option value="ยอดขายพิเศษ">ยอดขายพิเศษ</option>
+      <option value="อื่นๆ">อื่นๆ</option>
+    </select>
+
+    <label class="text-xs font-semibold text-stone-600">จำนวนเงิน (บาท)</label>
+    <input id="txAmount" type="number" step="0.25" class="w-full border rounded-xl p-2.5 text-xl font-bold mb-2.5" placeholder="0.00">
+
+    <label class="text-xs font-semibold text-stone-600">รายละเอียด / หมายเหตุ</label>
+    <input id="txNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="เช่น ซื้อเนยสดและวิปครีม">
+
+    <button id="btnSaveTx" class="w-full bg-[#171716] hover:bg-stone-800 text-white font-bold py-3 rounded-xl transition">
+      บันทึกรายการ
+    </button>
+  </div>
+</div>
+
+<script>
+let CURRENT_TAB = 'stock';
+let CURRENT_ADJ_TYPE = 'IN';
+let CURRENT_TX_TYPE = 'EXPENSE';
+let STOCKS = [];
+let TRANSACTIONS = [];
+let MENU_ITEMS = [];
+
+const money = n => '฿' + Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  el.classList.add('hidden');
+  el.classList.remove('flex');
+}
+
+/* ========================================================
+   AUTHENTICATION LOGIC (รหัส PIN)
+======================================================== */
+const PIN_KEY = "lapoire_admin_authenticated";
+
+function checkAuth() {
+  if (sessionStorage.getItem(PIN_KEY) === "true") {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('mainDashboard').classList.remove('hidden');
+    loadDashboard();
+  } else {
+    document.getElementById('loginScreen').classList.remove('hidden');
+    document.getElementById('mainDashboard').classList.add('hidden');
+  }
+}
+
+document.getElementById('btnLogin').onclick = () => {
+  const pin = document.getElementById('adminPin').value.trim();
+  // รหัสผ่านเริ่มต้นคือ 1234
+  if (pin === "1234") {
+    sessionStorage.setItem(PIN_KEY, "true");
+    checkAuth();
+  } else {
+    alert("รหัส PIN ไม่ถูกต้อง (รหัสเริ่มต้นคือ 1234)");
+    document.getElementById('adminPin').value = "";
+  }
+};
+
+document.getElementById('btnLogout').onclick = () => {
+  sessionStorage.removeItem(PIN_KEY);
+  checkAuth();
+};
+
+document.getElementById('adminPin').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') document.getElementById('btnLogin').click();
+});
+
+/* ========================================================
+   NAVIGATION LOGIC
+======================================================== */
+document.querySelectorAll('.admin-nav').forEach(btn => {
+  btn.onclick = () => {
+    CURRENT_TAB = btn.dataset.tab;
+    document.querySelectorAll('.admin-nav').forEach(b => {
+      b.className = 'admin-nav rounded-xl px-5 py-2 text-sm text-stone-600 hover:bg-stone-100';
+    });
+    btn.className = 'admin-nav bg-[#A8C64A] rounded-xl px-5 py-2 text-sm font-bold';
+
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+    document.getElementById('tab-' + CURRENT_TAB).classList.remove('hidden');
+
+    if (CURRENT_TAB === 'stock') loadStocks();
+    if (CURRENT_TAB === 'accounting') loadAccounting();
+  };
+});
+
+/* ========================================================
+   DASHBOARD DATA LOADER
+======================================================== */
+async function loadDashboard() {
+  await Promise.all([loadStocks(), loadAccounting(), loadMenuOptions()]);
+}
+
+async function loadMenuOptions() {
+  if (!db) return;
+  const { data } = await db.from('menu').select('sku, name').eq('active', true);
+  MENU_ITEMS = data || [];
+  const sel = document.getElementById('stockSkuSelect');
+  sel.innerHTML = '<option value="">-- ไม่ได้ผูกกับเมนูขาย --</option>' +
+    MENU_ITEMS.map(m => `<option value="${m.sku}">${m.sku} - ${m.name}</option>`).join('');
+}
+
+/* ========================================================
+   STOCK MANAGEMENT LOGIC
+======================================================== */
+async function loadStocks() {
+  if (!db) return;
+  const { data, error } = await db.from('stocks').select('*').order('id', { ascending: true });
+  if (error) return console.error(error);
+  STOCKS = data || [];
+
+  renderStockTable();
+  loadStockLogs();
+}
+
+function renderStockTable() {
+  const tbody = document.getElementById('stockTableBody');
+  if (!STOCKS.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-stone-400">ยังไม่มีข้อมูลสต็อก กดปุ่ม "+ เพิ่มรายการสต็อกใหม่" ด้านบนได้เลย</td></tr>';
+    document.getElementById('stockAlertBox').classList.add('hidden');
+    return;
+  }
+
+  const lowStock = STOCKS.filter(s => Number(s.current_qty) <= Number(s.min_qty));
+  if (lowStock.length > 0) {
+    document.getElementById('stockAlertBox').classList.remove('hidden');
+    document.getElementById('stockAlertTitle').textContent = `มี ${lowStock.length} รายการที่สต็อกใกล้หมดหรือหมดแล้ว!`;
+    document.getElementById('stockAlertDesc').textContent = lowStock.map(s => `${s.item_name} (เหลือ ${s.current_qty} ${s.unit})`).join(', ');
+  } else {
+    document.getElementById('stockAlertBox').classList.add('hidden');
+  }
+
+  tbody.innerHTML = STOCKS.map(s => {
+    const isLow = Number(s.current_qty) <= Number(s.min_qty);
+    return `
+      <tr class="hover:bg-stone-50 transition">
+        <td class="py-3 font-semibold ${isLow ? 'text-red-600' : ''}">
+          ${s.item_name}
+          ${isLow ? '<span class="ml-1.5 text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
+        </td>
+        <td class="py-3 text-stone-500">${s.sku || '-'}</td>
+        <td class="py-3 text-stone-600">${s.category || 'ทั่วไป'}</td>
+        <td class="py-3 text-right font-bold ${isLow ? 'text-red-600' : 'text-stone-800'}">
+          ${Number(s.current_qty).toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
+        </td>
+        <td class="py-3 text-right text-stone-500">${Number(s.min_qty).toLocaleString()} ${s.unit}</td>
+        <td class="py-3 text-right text-stone-600">${money(s.cost_per_unit)}</td>
+        <td class="py-3 text-center">
+          <div class="flex items-center justify-center gap-1.5">
+            <button onclick="openAdjustModal(${s.id})" class="text-xs bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-semibold">
+              ปรับยอด
+            </button>
+            <button onclick="editStock(${s.id})" class="text-xs text-blue-600 hover:underline px-1">
+              แก้ไข
+            </button>
+            <button onclick="deleteStock(${s.id})" class="text-xs text-red-500 hover:underline px-1">
+              ลบ
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function loadStockLogs() {
+  if (!db) return;
+  const { data } = await db.from('stock_logs').select('*').order('created_at', { ascending: false }).limit(20);
+  const list = document.getElementById('stockLogsList');
+  if (!data || !data.length) {
+    list.innerHTML = '<p class="text-stone-400 text-sm">ยังไม่มีประวัติการเคลื่อนไหว</p>';
+    return;
+  }
+
+  list.innerHTML = data.map(l => {
+    let badge = '<span class="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-bold">+ รับเข้า</span>';
+    if (l.type === 'OUT') badge = '<span class="text-xs bg-stone-200 text-stone-800 px-2 py-0.5 rounded-full font-bold">− เบิกใช้/ตัดขาย</span>';
+    if (l.type === 'WASTE') badge = '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">🗑 ของเสีย</span>';
+
+    const dateStr = new Date(l.created_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+    return `
+      <div class="flex justify-between items-center text-xs border-b pb-2">
+        <div class="flex items-center gap-2">
+          ${badge}
+          <span class="font-semibold text-stone-800">${l.item_name}</span>
+          <span class="text-stone-500">จำนวน ${l.qty}</span>
+          ${l.note ? `<span class="text-stone-400">(${l.note})</span>` : ''}
+        </div>
+        <span class="text-stone-400">${dateStr}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+document.getElementById('btnAddStock').onclick = () => {
+  document.getElementById('modalStockTitle').textContent = 'เพิ่มรายการสต็อก';
+  document.getElementById('stockId').value = '';
+  document.getElementById('stockName').value = '';
+  document.getElementById('stockCategory').value = 'วัตถุดิบ';
+  document.getElementById('stockUnit').value = 'ชิ้น';
+  document.getElementById('stockQty').value = '0';
+  document.getElementById('stockMinQty').value = '5';
+  document.getElementById('stockCost').value = '0';
+  document.getElementById('stockSkuSelect').value = '';
+  openModal('modalStock');
+};
+
+function editStock(id) {
+  const item = STOCKS.find(s => s.id === id);
+  if (!item) return;
+
+  document.getElementById('modalStockTitle').textContent = 'แก้ไขรายการสต็อก';
+  document.getElementById('stockId').value = item.id;
+  document.getElementById('stockName').value = item.item_name;
+  document.getElementById('stockCategory').value = item.category || 'วัตถุดิบ';
+  document.getElementById('stockUnit').value = item.unit;
+  document.getElementById('stockQty').value = item.current_qty;
+  document.getElementById('stockMinQty').value = item.min_qty;
+  document.getElementById('stockCost').value = item.cost_per_unit;
+  document.getElementById('stockSkuSelect').value = item.sku || '';
+  openModal('modalStock');
+}
+
+document.getElementById('btnSaveStock').onclick = async () => {
+  const name = document.getElementById('stockName').value.trim();
+  if (!name) return alert('กรุณากรอกชื่อวัตถุดิบ/สินค้า');
+
+  const id = document.getElementById('stockId').value;
+  const payload = {
+    item_name: name,
+    category: document.getElementById('stockCategory').value,
+    unit: document.getElementById('stockUnit').value.trim() || 'ชิ้น',
+    current_qty: Number(document.getElementById('stockQty').value) || 0,
+    min_qty: Number(document.getElementById('stockMinQty').value) || 0,
+    cost_per_unit: Number(document.getElementById('stockCost').value) || 0,
+    sku: document.getElementById('stockSkuSelect').value || '',
+    updated_at: new Date().toISOString()
+  };
+
+  try {
+    if (id) {
+      await db.from('stocks').update(payload).eq('id', id);
+    } else {
+      await db.from('stocks').insert(payload);
+    }
+    closeModal('modalStock');
+    await loadStocks();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + e.message);
+  }
+};
+
+async function deleteStock(id) {
+  if (!confirm('ยืนยันลบรายการสต็อกนี้?')) return;
+  try {
+    await db.from('stocks').delete().eq('id', id);
+    await loadStocks();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + e.message);
+  }
+}
+
+function openAdjustModal(id) {
+  const item = STOCKS.find(s => s.id === id);
+  if (!item) return;
+  document.getElementById('adjStockId').value = item.id;
+  document.getElementById('adjStockItemName').textContent = 'ปรับยอด: ' + item.item_name;
+  document.getElementById('adjStockCurrent').textContent = `คงเหลือปัจจุบัน: ${item.current_qty} ${item.unit}`;
+  document.getElementById('adjQty').value = '';
+  document.getElementById('adjNote').value = '';
+  setAdjType('IN');
+  openModal('modalAdjustStock');
+}
+
+document.querySelectorAll('[data-adj-type]').forEach(b => {
+  b.onclick = () => setAdjType(b.dataset.adjType);
+});
+
+function setAdjType(type) {
+  CURRENT_ADJ_TYPE = type;
+  document.querySelectorAll('[data-adj-type]').forEach(b => {
+    b.className = 'adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs';
+  });
+  const activeBtn = document.querySelector(`[data-adj-type="${type}"]`);
+  if (type === 'IN') activeBtn.className = 'adj-btn bg-green-100 border-2 border-green-500 text-green-800 font-bold py-2 rounded-xl text-xs';
+  if (type === 'OUT') activeBtn.className = 'adj-btn bg-stone-200 border-2 border-stone-600 text-stone-900 font-bold py-2 rounded-xl text-xs';
+  if (type === 'WASTE') activeBtn.className = 'adj-btn bg-red-100 border-2 border-red-500 text-red-800 font-bold py-2 rounded-xl text-xs';
+}
+
+document.getElementById('btnConfirmAdjust').onclick = async () => {
+  const id = document.getElementById('adjStockId').value;
+  const qty = Number(document.getElementById('adjQty').value);
+  const note = document.getElementById('adjNote').value.trim();
+
+  if (!qty || qty <= 0) return alert('กรุณากรอกจำนวนที่มากกว่า 0');
+
+  const item = STOCKS.find(s => s.id === Number(id));
+  if (!item) return;
+
+  let newQty = Number(item.current_qty);
+  if (CURRENT_ADJ_TYPE === 'IN') newQty += qty;
+  if (CURRENT_ADJ_TYPE === 'OUT' || CURRENT_ADJ_TYPE === 'WASTE') newQty = Math.max(0, newQty - qty);
+
+  try {
+    await db.from('stocks').update({ current_qty: newQty, updated_at: new Date().toISOString() }).eq('id', id);
+    await db.from('stock_logs').insert({
+      stock_id: id,
+      item_name: item.item_name,
+      type: CURRENT_ADJ_TYPE,
+      qty: qty,
+      note: note
+    });
+
+    closeModal('modalAdjustStock');
+    await loadStocks();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + e.message);
+  }
+};
+
+/* ========================================================
+   ACCOUNTING LOGIC
+======================================================== */
+async function loadAccounting() {
+  if (!db) return;
+  const { data, error } = await db.from('accounting_transactions').select('*').order('tx_date', { ascending: false });
+  if (error) return console.error(error);
+  TRANSACTIONS = data || [];
+
+  renderAccounting();
+}
+
+function renderAccounting() {
+  const income = TRANSACTIONS.filter(t => t.type === 'INCOME').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const expense = TRANSACTIONS.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const profit = income - expense;
+  const stockValue = STOCKS.reduce((s, item) => s + (Number(item.current_qty) * Number(item.cost_per_unit || 0)), 0);
+
+  document.getElementById('accIncomeTotal').textContent = money(income);
+  document.getElementById('accExpenseTotal').textContent = money(expense);
+  document.getElementById('accProfitTotal').textContent = money(profit);
+  document.getElementById('accProfitTotal').className = `text-2xl font-bold mt-1 ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`;
+  document.getElementById('accStockValue').textContent = money(stockValue);
+
+  const tbody = document.getElementById('txTableBody');
+  if (!TRANSACTIONS.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-stone-400">ยังไม่มีรายการบัญชี</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = TRANSACTIONS.map(t => {
+    const isIncome = t.type === 'INCOME';
+    return `
+      <tr class="hover:bg-stone-50 transition">
+        <td class="py-3 text-stone-500">${t.tx_date}</td>
+        <td class="py-3">
+          <span class="text-xs px-2 py-0.5 rounded-full font-bold ${isIncome ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+            ${isIncome ? 'รายรับ' : 'รายจ่าย'}
+          </span>
+        </td>
+        <td class="py-3 font-semibold text-stone-800">${t.category}</td>
+        <td class="py-3 text-stone-600 text-xs">${t.note || '-'}</td>
+        <td class="py-3 text-right font-bold ${isIncome ? 'text-green-600' : 'text-red-600'}">
+          ${isIncome ? '+' : '−'}${money(t.amount)}
+        </td>
+        <td class="py-3 text-center">
+          <button onclick="deleteTx(${t.id})" class="text-xs text-stone-400 hover:text-red-600">✕ ลบ</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+document.getElementById('btnAddTx').onclick = () => {
+  document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('txAmount').value = '';
+  document.getElementById('txNote').value = '';
+  setTxType('EXPENSE');
+  openModal('modalTx');
+};
+
+document.getElementById('txTypeExpense').onclick = () => setTxType('EXPENSE');
+document.getElementById('txTypeIncome').onclick = () => setTxType('INCOME');
+
+function setTxType(type) {
+  CURRENT_TX_TYPE = type;
+  const btnExp = document.getElementById('txTypeExpense');
+  const btnInc = document.getElementById('txTypeIncome');
+
+  if (type === 'EXPENSE') {
+    btnExp.className = 'tx-type-btn bg-red-100 border-2 border-red-500 text-red-700 font-bold py-2.5 rounded-xl text-sm';
+    btnInc.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm';
+    document.getElementById('txCategory').innerHTML = `
+      <option value="ค่าวัตถุดิบ">ค่าวัตถุดิบ</option>
+      <option value="ค่าบรรจุภัณฑ์">ค่าบรรจุภัณฑ์</option>
+      <option value="ค่าเช่าที่/ค่าสถานที่">ค่าเช่าที่/ค่าสถานที่</option>
+      <option value="ค่าน้ำ-ค่าไฟ">ค่าน้ำ-ค่าไฟ</option>
+      <option value="ค่าแรงพนักงาน">ค่าแรงพนักงาน</option>
+      <option value="อื่นๆ">อื่นๆ</option>
+    `;
+  } else {
+    btnInc.className = 'tx-type-btn bg-green-100 border-2 border-green-500 text-green-700 font-bold py-2.5 rounded-xl text-sm';
+    btnExp.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm';
+    document.getElementById('txCategory').innerHTML = `
+      <option value="ยอดขายหน้าร้าน">ยอดขายหน้าร้าน</option>
+      <option value="ยอดขายพิเศษ">ยอดขายพิเศษ</option>
+      <option value="รายรับอื่นๆ">รายรับอื่นๆ</option>
+    `;
+  }
+}
+
+document.getElementById('btnSaveTx').onclick = async () => {
+  const amount = Number(document.getElementById('txAmount').value);
+  if (!amount || amount <= 0) return alert('กรุณากรอกจำนวนเงิน');
+
+  const payload = {
+    type: CURRENT_TX_TYPE,
+    category: document.getElementById('txCategory').value,
+    amount: amount,
+    tx_date: document.getElementById('txDate').value || new Date().toISOString().slice(0, 10),
+    note: document.getElementById('txNote').value.trim()
+  };
+
+  try {
+    await db.from('accounting_transactions').insert(payload);
+    closeModal('modalTx');
+    await loadAccounting();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + e.message);
+  }
+};
+
+async function deleteTx(id) {
+  if (!confirm('ยืนยันลบรายการนี้?')) return;
+  try {
+    await db.from('accounting_transactions').delete().eq('id', id);
+    await loadAccounting();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + e.message);
+  }
+}
+
+window.onload = checkAuth;
+</script>
+</body>
+</html>
