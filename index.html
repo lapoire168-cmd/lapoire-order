@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <base target="_top">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Lapoire POS — ขายหน้าร้าน</title>
+<title>Lapoire — Homemade Desserts</title>
+<link rel="icon" type="image/png" href="images/logo.png">
 <!-- Tailwind CDN & Font -->
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -20,10 +21,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body>
-<header class="sticky top-0 z-30 bg-[#171716] text-white px-4 py-3 flex justify-between items-center shadow">
-  <div>
-    <div class="font-bold text-xl">Lapoire <span class="text-[#A8C64A]">POS</span></div>
-    <div class="text-xs text-stone-300">Homemade Desserts</div>
+<header class="sticky top-0 z-30 bg-[#171716] text-white px-4 py-2.5 flex justify-between items-center shadow">
+  <div class="flex items-center gap-2.5">
+    <img src="images/logo.png" alt="Lapoire" class="h-10 sm:h-11 w-auto object-contain">
+    <div>
+      <div class="font-bold text-lg sm:text-xl leading-tight tracking-wide">Lapoire</div>
+      <div class="text-[10px] sm:text-xs text-stone-300">Homemade Desserts</div>
+    </div>
   </div>
   <div class="flex items-center gap-3">
     <a href="admin.html" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-lg border border-stone-600 transition flex items-center gap-1.5">
