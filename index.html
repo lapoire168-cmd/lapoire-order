@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <base target="_top">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Lapoire POS</title>
+<title>Lapoire POS — ขายหน้าร้าน</title>
 <!-- Tailwind CDN & Font -->
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -26,9 +26,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div class="text-xs text-stone-300">Homemade Desserts</div>
   </div>
   <div class="flex items-center gap-3">
-    <a href="/admin" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-lg border border-stone-600 transition flex items-center gap-1">
+    <a href="/admin" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-lg border border-stone-600 transition flex items-center gap-1.5">
       <span>🔐</span>
-      <span>แอดมิน (Stock/บัญชี)</span>
+      <span class="font-semibold">ระบบแอดมิน</span>
     </a>
     <div class="text-xs flex items-center gap-2">
       <span id="syncDot" class="sync-dot syncing"></span>
@@ -37,133 +37,36 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </header>
 
-<nav class="sticky top-[64px] z-20 bg-white border-b flex gap-1 p-2 overflow-x-auto">
-  <button class="navbtn bg-[#A8C64A] rounded-xl px-4 py-2 text-sm font-semibold" data-view="pos">ขายสินค้า</button>
-  <button class="navbtn rounded-xl px-4 py-2 text-sm" data-view="history">ประวัติการขาย</button>
-  <button class="navbtn rounded-xl px-4 py-2 text-sm" data-view="summary">สรุปยอด</button>
-  <button class="navbtn rounded-xl px-4 py-2 text-sm" data-view="manage">จัดการเมนู</button>
-</nav>
-
 <main class="max-w-7xl mx-auto p-3 md:p-5">
-
 <section id="view-pos" class="view grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4">
   <div>
-    <input id="search" class="w-full rounded-xl border bg-white px-4 py-3 mb-3" placeholder="ค้นหาขนม...">
+    <input id="search" class="w-full rounded-xl border bg-white px-4 py-3 mb-3 shadow-sm focus:outline-none focus:border-[#A8C64A]" placeholder="🔍 ค้นหาขนม...">
     <div id="categories" class="flex gap-2 overflow-x-auto pb-3"></div>
     <div id="products" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
   </div>
 
-  <aside class="bg-white rounded-2xl p-4 shadow-sm h-fit lg:sticky lg:top-32">
-    <div class="font-bold text-lg mb-3">
-      รายการในบิล <span id="cartCount" class="text-sm text-stone-500">(0)</span>
+  <aside class="bg-white rounded-2xl p-4 shadow-sm border h-fit lg:sticky lg:top-20">
+    <div class="font-bold text-lg mb-3 flex justify-between items-center">
+      <span>รายการในบิล</span>
+      <span id="cartCount" class="text-sm font-normal text-stone-500">(0)</span>
     </div>
-    <div id="cart" class="space-y-2 min-h-24"></div>
+    <div id="cart" class="space-y-2 min-h-24 max-h-[50vh] overflow-y-auto"></div>
     <div class="border-t mt-4 pt-3 flex justify-between font-bold text-xl">
-      <span>รวม</span><span id="total">฿0.00</span>
+      <span>รวม</span><span id="total" class="text-[#536D1C]">฿0.00</span>
     </div>
-    <button id="checkout" class="w-full mt-4 bg-[#A8C64A] rounded-xl py-3 font-bold">ชำระเงิน</button>
+    <button id="checkout" class="w-full mt-4 bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl py-3.5 font-bold text-lg shadow-sm transition">
+      ชำระเงิน
+    </button>
   </aside>
 </section>
-
-<section id="view-history" class="view hidden">
-  <h2 class="font-bold text-xl mb-3">ประวัติการขายวันนี้</h2>
-  <div id="history" class="space-y-3"></div>
-</section>
-
-<section id="view-summary" class="view hidden">
-  <h2 class="font-bold text-xl mb-3">สรุปยอดขายวันนี้</h2>
-  <div id="summary" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-</section>
-
-<section id="view-manage" class="view hidden space-y-4">
-  <div class="flex justify-between items-center">
-    <h2 class="font-bold text-xl">จัดการเมนู</h2>
-    <button id="addProduct" class="bg-[#A8C64A] rounded-xl px-4 py-2 font-semibold">+ เพิ่มสินค้า</button>
-  </div>
-
-  <div class="bg-white rounded-2xl p-4">
-    <h3 class="font-bold mb-2">หมวดหมู่สินค้า</h3>
-    <div class="flex gap-2">
-      <input id="newCategory" class="border rounded-lg p-2 flex-1" placeholder="ชื่อหมวดหมู่ใหม่">
-      <button id="addCategory" class="bg-[#171716] text-white rounded-lg px-4">เพิ่ม</button>
-    </div>
-    <div id="categoryList" class="flex flex-wrap gap-2 mt-3"></div>
-  </div>
-
-  <div class="bg-white rounded-2xl p-4">
-    <h3 class="font-bold mb-2">QR รับชำระเงินประจำร้าน</h3>
-    <p class="text-xs text-stone-500 mb-2">รูป QR นี้จะแสดงเมื่อลูกค้าเลือกชำระด้วย QR PromptPay</p>
-    <img id="qrPreview" class="max-h-56 mx-auto object-contain mb-3" alt="QR ร้าน">
-    <input id="qrFile" type="file" accept="image/png,image/jpeg,image/webp" class="w-full border rounded-lg p-2">
-    <button id="saveQr" class="mt-2 bg-[#171716] text-white rounded-lg px-4 py-2">บันทึกรูป QR</button>
-    <p class="text-xs text-stone-500 mt-2">
-      รูป QR บันทึกลงในฐานข้อมูล Supabase เพื่อให้แสดงบนหน้าชำระเงิน
-    </p>
-  </div>
-
-  <div>
-    <h3 class="font-bold text-lg mb-2">รายการสินค้า</h3>
-    <div id="menuList" class="space-y-2"></div>
-  </div>
-</section>
 </main>
-
-<!-- หน้าต่างเพิ่ม/แก้ไขสินค้า -->
-<div id="productModal" class="fixed inset-0 z-50 hidden bg-black/50 p-3 items-center justify-center">
-  <div class="bg-white rounded-2xl p-4 w-full max-w-md max-h-[92vh] overflow-y-auto">
-    <div class="flex justify-between mb-3">
-      <h3 class="font-bold text-lg" id="productModalTitle">เพิ่มสินค้า</h3>
-      <button data-close="productModal">✕</button>
-    </div>
-
-    <input type="hidden" id="editSku">
-
-    <label class="text-sm">ชื่อสินค้า</label>
-    <input id="pName" class="w-full border rounded-lg p-2 mb-2">
-
-    <label class="text-sm">ชื่อภาษาอังกฤษ (ถ้ามี)</label>
-    <input id="pLang" class="w-full border rounded-lg p-2 mb-2">
-
-    <div class="grid grid-cols-2 gap-2">
-      <div>
-        <label class="text-sm">ราคา</label>
-        <input id="pPrice" type="number" step="0.25" class="w-full border rounded-lg p-2 mb-2">
-      </div>
-      <div>
-        <label class="text-sm">หมวดหมู่</label>
-        <select id="pCategory" class="w-full border rounded-lg p-2 mb-2"></select>
-      </div>
-    </div>
-
-    <div class="mb-2">
-      <label class="text-sm">รูปสินค้า</label>
-      <input id="pImageFile" type="file" accept="image/png,image/jpeg,image/webp" class="w-full border rounded-lg p-2">
-      <img id="pPreview" class="h-28 w-full object-cover rounded-lg mt-2 hidden" alt="รูปตัวอย่าง">
-    </div>
-
-    <label class="flex items-center gap-2 mb-3">
-      <input type="checkbox" id="pActive" checked>
-      <span class="text-sm">เปิดขายสินค้านี้</span>
-    </label>
-
-    <div id="optionEditor" class="border-t pt-3 mb-3">
-      <div class="flex justify-between items-center mb-2">
-        <h4 class="font-semibold text-sm">กลุ่มตัวเลือกสินค้า (เช่น รสชาติ)</h4>
-        <button id="addGroup" class="text-xs bg-stone-100 border rounded px-2 py-1">+ เพิ่มกลุ่ม</button>
-      </div>
-      <div id="groupsEditor"></div>
-    </div>
-
-    <button id="saveProduct" class="w-full bg-[#A8C64A] rounded-xl py-3 font-bold">บันทึกสินค้า</button>
-  </div>
-</div>
 
 <!-- หน้าต่างเลือกตัวเลือกก่อนลงตะกร้า -->
 <div id="optionModal" class="fixed inset-0 z-50 hidden bg-black/50 p-3 items-center justify-center">
   <div class="bg-white rounded-2xl p-4 w-full max-w-md max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between mb-2">
       <h3 class="font-bold text-lg" id="optionTitle">เลือกตัวเลือก</h3>
-      <button data-close="optionModal">✕</button>
+      <button data-close="optionModal" class="text-stone-400 hover:text-stone-700 text-xl">✕</button>
     </div>
     <div id="optionBody"></div>
     <div class="border-t pt-3 mt-3 flex justify-between items-center">
@@ -171,7 +74,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <div class="text-xs text-stone-500">ราคารวมต่อชิ้น</div>
         <div id="optionUnitPrice" class="font-bold text-lg text-[#536D1C]">฿0.00</div>
       </div>
-      <button id="addConfigured" class="bg-[#A8C64A] rounded-xl px-5 py-2.5 font-bold">ใส่ตะกร้า</button>
+      <button id="addConfigured" class="bg-[#A8C64A] hover:bg-[#96b33e] rounded-xl px-5 py-2.5 font-bold">ใส่ตะกร้า</button>
     </div>
   </div>
 </div>
@@ -181,7 +84,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="bg-white rounded-2xl p-4 w-full max-w-md max-h-[92vh] overflow-y-auto">
     <div class="flex justify-between mb-3">
       <h3 class="font-bold text-lg">ชำระเงิน</h3>
-      <button data-close="payModal">✕</button>
+      <button data-close="payModal" class="text-stone-400 hover:text-stone-700 text-xl">✕</button>
     </div>
 
     <div class="text-center mb-3">
@@ -248,15 +151,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <label class="text-sm">หมายเหตุบิล</label>
     <input id="orderNote" class="w-full border rounded-xl p-2 mb-3" placeholder="ถ้ามี">
 
-    <button id="confirmPay" class="w-full bg-[#A8C64A] rounded-xl py-3 font-bold">ยืนยันรับชำระเงิน</button>
+    <button id="confirmPay" class="w-full bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl py-3 font-bold transition">ยืนยันรับชำระเงิน</button>
   </div>
 </div>
 
 <script>
 let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],CART=[];
 let selectedCategory='ทั้งหมด',paymentType='QR',configProduct=null,configSelections={};
-let DRAFT_GROUPS=[];
-let PRODUCT_SAVE_PENDING=false;
 
 const money=n=>'฿'+Number(n||0).toLocaleString('th-TH',{
   minimumFractionDigits:2,
@@ -291,13 +192,10 @@ function showError(e){
 }
 
 /* ========================================================
-   SUPABASE BACKEND FUNCTIONS (แทน google.script.run)
+   SUPABASE BACKEND FUNCTIONS
 ======================================================== */
-
 async function callServer(fn,...args){
-  if(!db){
-    throw new Error("ไม่พบการเชื่อมต่อ Supabase Client");
-  }
+  if(!db) throw new Error("ไม่พบการเชื่อมต่อ Supabase Client");
 
   if(fn === 'getBootData'){
     const [resMenu, resCat, resGrp, resOpt, resSet] = await Promise.all([
@@ -330,8 +228,6 @@ async function callServer(fn,...args){
     });
     const nextInvoice = `${today}-${String(maxNum + 1).padStart(4,'0')}`;
 
-    const summary = await callServer('getTodaySummary');
-
     return {
       menu: (resMenu.data || []).map(r => ({
         SKU: r.sku, Name: r.name, Price: Number(r.price), Image: r.image,
@@ -351,71 +247,8 @@ async function callServer(fn,...args){
         ExtraPrice: Number(r.extra_price), Active: r.active, SortOrder: r.sort_order
       })),
       settings: settings,
-      invoice: nextInvoice,
-      summary: summary
+      invoice: nextInvoice
     };
-  }
-
-  if(fn === 'getTodaySummary'){
-    const startOfDay = new Date(new Date().setHours(0,0,0,0)).toISOString();
-    const { data, error } = await db.from('orders')
-      .select('total, payment_type, status')
-      .gte('timestamp', startOfDay)
-      .eq('status', 'PAID');
-
-    if(error) throw error;
-    const list = data || [];
-    return {
-      total: Math.round(list.reduce((s,r) => s + Number(r.total || 0), 0) * 100) / 100,
-      cash: Math.round(list.filter(r => String(r.payment_type).toUpperCase() === 'CASH')
-        .reduce((s,r) => s + Number(r.total || 0), 0) * 100) / 100,
-      qr: Math.round(list.filter(r => String(r.payment_type).toUpperCase() === 'QR')
-        .reduce((s,r) => s + Number(r.total || 0), 0) * 100) / 100,
-      bills: list.length
-    };
-  }
-
-  if(fn === 'getTodayOrders'){
-    const startOfDay = new Date(new Date().setHours(0,0,0,0)).toISOString();
-    const { data: orders, error } = await db.from('orders')
-      .select('*, order_items(*)')
-      .gte('timestamp', startOfDay)
-      .order('timestamp', { ascending: false });
-
-    if(error) throw error;
-
-    return (orders || []).map(o => ({
-      Invoice: o.invoice,
-      Total: Number(o.total),
-      PaymentType: o.payment_type,
-      Status: o.status,
-      items: (o.order_items || []).map(i => ({
-        Name: i.name,
-        Qty: i.qty,
-        Price: Number(i.price),
-        LineTotal: Number(i.line_total),
-        OptionsText: i.options_text
-      }))
-    }));
-  }
-
-  if(fn === 'cancelOrder'){
-    const [invoice, reason] = args;
-    const { data: cur } = await db.from('orders').select('order_note').eq('invoice', invoice).single();
-    const oldNote = cur?.order_note || '';
-    const newNote = (oldNote ? oldNote + " | " : "") + "ยกเลิก: " + (reason || "ยกเลิกบิล");
-
-    const { error } = await db.from('orders')
-      .update({ status: 'CANCELLED', order_note: newNote })
-      .eq('invoice', invoice);
-
-    if(error) throw error;
-
-    await db.from('accounting_transactions')
-      .update({ note: 'ยกเลิกบิล: ' + (reason || '') })
-      .eq('invoice', invoice);
-
-    return { success: true };
   }
 
   if(fn === 'syncOfflineOrders'){
@@ -459,6 +292,7 @@ async function callServer(fn,...args){
       const { error: errItems } = await db.from('order_items').insert(itemsToInsert);
       if(errItems) throw errItems;
 
+      // บันทึกรายรับลงบัญชีอัตโนมัติ
       await db.from('accounting_transactions').insert({
         type: 'INCOME',
         category: 'ยอดขายหน้าร้าน',
@@ -468,6 +302,7 @@ async function callServer(fn,...args){
         invoice: String(order.invoice)
       });
 
+      // ตัดสต็อกอัตโนมัติ
       for(const it of order.items){
         const { data: stockItem } = await db.from('stocks').select('*').eq('sku', it.sku).maybeSingle();
         if(stockItem){
@@ -488,95 +323,6 @@ async function callServer(fn,...args){
     return { success: true, saved };
   }
 
-  if(fn === 'saveMenuItem'){
-    const [item] = args;
-    const sku = String(item.SKU || '').trim() || 'LAP' + Math.random().toString(36).substring(2,8).toUpperCase();
-    const payload = {
-      sku: sku,
-      name: String(item.Name).trim(),
-      price: Number(item.Price) || 0,
-      image: item.Image || '',
-      lang2: item.Lang2 || '',
-      category: item.Category || 'อื่น ๆ',
-      active: item.Active !== false,
-      updated_at: new Date().toISOString()
-    };
-
-    const { error } = await db.from('menu').upsert(payload);
-    if(error) throw error;
-    return { success: true, SKU: sku };
-  }
-
-  if(fn === 'saveCategory'){
-    const [payload] = args;
-    const name = String(typeof payload === 'string' ? payload : payload.name || '').trim();
-    const id = 'CAT' + Math.random().toString(36).substring(2,8).toUpperCase();
-    const { error } = await db.from('categories').insert({
-      id: id,
-      name: name,
-      active: true,
-      sort_order: 99
-    });
-    if(error) throw error;
-    return { success: true };
-  }
-
-  if(fn === 'saveOptionGroup'){
-    const [g] = args;
-    const id = String(g.GroupID || '').trim() || 'GRP-' + Math.random().toString(36).substring(2,10).toUpperCase();
-    const { error } = await db.from('option_groups').upsert({
-      group_id: id,
-      sku: g.SKU,
-      group_name: g.GroupName,
-      selection_type: g.SelectionType || 'SINGLE',
-      required: !!g.Required,
-      min_select: Number(g.MinSelect) || 0,
-      max_select: Number(g.MaxSelect) || (g.SelectionType === 'SINGLE' ? 1 : 99),
-      active: g.Active !== false,
-      sort_order: Number(g.SortOrder) || 1
-    });
-    if(error) throw error;
-    return { success: true, GroupID: id };
-  }
-
-  if(fn === 'saveProductOption'){
-    const [op] = args;
-    const id = String(op.OptionID || '').trim() || 'OPT-' + Math.random().toString(36).substring(2,10).toUpperCase();
-    const { error } = await db.from('product_options').upsert({
-      option_id: id,
-      sku: op.SKU,
-      group_id: op.GroupID,
-      option_group: op.OptionGroup || '',
-      option_name: op.OptionName,
-      extra_price: Number(op.ExtraPrice) || 0,
-      active: op.Active !== false,
-      sort_order: Number(op.SortOrder) || 1
-    });
-    if(error) throw error;
-    return { success: true, OptionID: id };
-  }
-
-  if(fn === 'setOptionActive'){
-    const [kind, id, active] = args;
-    const table = kind === 'group' ? 'option_groups' : 'product_options';
-    const key = kind === 'group' ? 'group_id' : 'option_id';
-    const { error } = await db.from(table).update({ active: !!active }).eq(key, id);
-    if(error) throw error;
-    return { success: true };
-  }
-
-  if(fn === 'saveQrImage'){
-    const [dataUrl] = args;
-    const { error } = await db.from('settings').upsert({ key: 'QRImage', value: dataUrl });
-    if(error) throw error;
-    return { success: true, url: dataUrl };
-  }
-
-  if(fn === 'uploadProductImage'){
-    const [dataUrl] = args;
-    return { success: true, url: dataUrl };
-  }
-
   throw new Error("Unknown function: " + fn);
 }
 
@@ -591,25 +337,13 @@ async function boot(){
     GROUPS = BOOT.groups||[];
     OPTIONS = BOOT.options||[];
 
-    renderAll();
+    renderCategories();
+    renderProducts();
+    renderCart();
     setSync('synced','เชื่อมต่อแล้ว');
   }catch(e){
     showError(e);
   }
-}
-
-function renderAll(){
-  renderCategories();
-  renderProducts();
-  renderCart();
-  renderManage();
-  renderSummary(BOOT?.summary||{});
-
-  document.getElementById('qrPreview').src=BOOT?.settings?.QRImage||'';
-  document.getElementById('qrPreview').classList.toggle(
-    'hidden',
-    !BOOT?.settings?.QRImage
-  );
 }
 
 function renderCategories(){
@@ -623,7 +357,7 @@ function renderCategories(){
 
   document.getElementById('categories').innerHTML=names.map(n=>`
     <button
-      class="shrink-0 rounded-full px-4 py-2 text-sm ${selectedCategory===n?'bg-[#A8C64A] font-bold':'bg-white border'}"
+      class="shrink-0 rounded-full px-4 py-2 text-sm ${selectedCategory===n?'bg-[#A8C64A] font-bold text-[#171716]':'bg-white border text-stone-700'}"
       onclick="filterCategory(${JSON.stringify(n)})">
       ${esc(n)}
     </button>
@@ -646,16 +380,16 @@ function renderProducts(){
   );
 
   document.getElementById('products').innerHTML=list.map(p=>`
-    <button class="text-left bg-white rounded-2xl p-2 shadow-sm border"
+    <button class="text-left bg-white rounded-2xl p-2.5 shadow-sm border hover:border-[#A8C64A] transition"
       onclick="chooseProduct('${escAttr(p.SKU)}')">
-      <div class="h-28 bg-stone-100 rounded-xl overflow-hidden mb-2">
+      <div class="h-28 bg-stone-100 rounded-xl overflow-hidden mb-2 flex items-center justify-center">
         ${p.Image
           ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover">`
-          : '<div class="h-full flex items-center justify-center text-3xl">🍰</div>'}
+          : '<div class="text-3xl">🍰</div>'}
       </div>
-      <div class="font-semibold">${esc(p.Name)}</div>
-      <div class="text-xs text-stone-500">${esc(p.Lang2||'')}</div>
-      <div class="font-bold text-[#536D1C] mt-1">${money(p.Price)}</div>
+      <div class="font-bold text-stone-800 text-sm truncate">${esc(p.Name)}</div>
+      <div class="text-xs text-stone-400 truncate">${esc(p.Lang2||'')}</div>
+      <div class="font-bold text-[#536D1C] mt-1.5">${money(p.Price)}</div>
     </button>
   `).join('') ||
   '<div class="text-stone-500 col-span-full p-6 text-center">ไม่มีสินค้าในหมวดนี้</div>';
@@ -684,7 +418,6 @@ function chooseProduct(sku){
   if(!p)return;
 
   const gs=groupsFor(sku);
-
   if(!gs.length){
     addToCart(p,[]);
     return;
@@ -692,7 +425,6 @@ function chooseProduct(sku){
 
   configProduct=p;
   configSelections={};
-
   document.getElementById('optionTitle').textContent=p.Name;
 
   document.getElementById('optionBody').innerHTML=gs.map(g=>{
@@ -704,19 +436,19 @@ function chooseProduct(sku){
         <div class="font-semibold mb-2">
           ${esc(g.GroupName)}
           ${active(g.Required)
-            ? '<span class="text-xs text-red-600">จำเป็น</span>'
-            : '<span class="text-xs text-stone-400">ไม่บังคับ</span>'}
+            ? '<span class="text-xs text-red-600 font-bold ml-1">จำเป็น</span>'
+            : '<span class="text-xs text-stone-400 ml-1">ไม่บังคับ</span>'}
         </div>
         <div class="space-y-2">
           ${os.map(o=>`
-            <label class="flex items-center gap-2 border rounded-lg p-3">
+            <label class="flex items-center gap-2 border rounded-xl p-3 hover:bg-stone-50 cursor-pointer">
               <input
                 type="${multi?'checkbox':'radio'}"
                 name="grp_${escAttr(g.GroupID)}"
                 value="${escAttr(o.OptionID)}"
                 onchange="selectionChanged('${escAttr(g.GroupID)}','${escAttr(o.OptionID)}',this.checked,${multi})">
               <span class="flex-1">${esc(o.OptionName)}</span>
-              <span class="text-sm">${Number(o.ExtraPrice)>0?'+'+money(o.ExtraPrice):''}</span>
+              <span class="text-sm font-semibold">${Number(o.ExtraPrice)>0?'+'+money(o.ExtraPrice):''}</span>
             </label>
           `).join('')}
         </div>
@@ -735,17 +467,14 @@ function selectionChanged(gid,oid,checked,multi){
     let a=configSelections[gid]||[];
     configSelections[gid]=checked?[...a,oid]:a.filter(x=>x!==oid);
   }
-
   updateConfiguredPrice();
 }
 
 function selectedOptions(){
   let out=[];
-
   groupsFor(configProduct.SKU).forEach(g=>{
     (configSelections[g.GroupID]||[]).forEach(id=>{
       let o=OPTIONS.find(x=>String(x.OptionID)===String(id));
-
       if(o){
         out.push({
           groupId:g.GroupID,
@@ -757,7 +486,6 @@ function selectedOptions(){
       }
     });
   });
-
   return out;
 }
 
@@ -786,7 +514,6 @@ document.getElementById('addConfigured').onclick=()=>{
 
 function addToCart(p,opts){
   let key=JSON.stringify(opts.map(o=>o.optionId).sort());
-
   let found=CART.find(x=>x.sku===p.SKU&&x.optionKey===key);
 
   if(found){
@@ -801,7 +528,6 @@ function addToCart(p,opts){
       optionKey:key
     });
   }
-
   renderCart();
 }
 
@@ -824,29 +550,27 @@ function renderCart(){
     <div class="border-b pb-2">
       <div class="flex gap-2 items-center">
         <div class="flex-1 min-w-0">
-          <div class="font-medium">${esc(x.name)}</div>
+          <div class="font-medium text-stone-800">${esc(x.name)}</div>
           <div class="text-xs text-stone-500">
             ${(x.options||[]).map(o=>esc(o.groupName+': '+o.name)).join(' · ')}
           </div>
-          <div class="text-xs">${money(unitPrice(x))} × ${x.qty}</div>
+          <div class="text-xs font-semibold text-[#536D1C]">${money(unitPrice(x))} × ${x.qty}</div>
         </div>
-        <button onclick="qty(${i},-1)" class="border rounded-lg w-8 h-8">−</button>
-        <b>${x.qty}</b>
-        <button onclick="qty(${i},1)" class="border rounded-lg w-8 h-8">+</button>
-        <button onclick="removeCart(${i})" class="text-red-500 px-1">×</button>
+        <button onclick="qty(${i},-1)" class="border rounded-lg w-8 h-8 font-bold hover:bg-stone-100">−</button>
+        <b class="w-6 text-center">${x.qty}</b>
+        <button onclick="qty(${i},1)" class="border rounded-lg w-8 h-8 font-bold hover:bg-stone-100">+</button>
+        <button onclick="removeCart(${i})" class="text-red-500 px-1 text-lg">×</button>
       </div>
     </div>
   `).join('') ||
-  '<div class="text-sm text-stone-400 py-5 text-center">เลือกขนมเพื่อเริ่มบิล</div>';
+  '<div class="text-sm text-stone-400 py-6 text-center">เลือกขนมเพื่อเริ่มบิล</div>';
 
   document.getElementById('total').textContent=money(cartTotal());
 }
 
 function qty(i,d){
   CART[i].qty+=d;
-  if(CART[i].qty<=0){
-    CART.splice(i,1);
-  }
+  if(CART[i].qty<=0) CART.splice(i,1);
   renderCart();
 }
 
@@ -867,278 +591,6 @@ function closeModal(id){
   e.classList.remove('flex');
 }
 
-function fillCategories(selected){
-  document.getElementById('pCategory').innerHTML=
-    CATEGORIES
-      .filter(c=>active(c.Active))
-      .map(c=>`
-        <option ${c.Name===selected?'selected':''}>${esc(c.Name)}</option>
-      `)
-      .join('');
-}
-
-function editProduct(sku){
-  DRAFT_GROUPS=[]; PRODUCT_SAVE_PENDING=false;
-  let p=MENU.find(x=>x.SKU===sku);
-
-  document.getElementById('productModalTitle').textContent='แก้ไขสินค้า';
-  document.getElementById('editSku').value=p.SKU;
-  document.getElementById('pName').value=p.Name;
-  document.getElementById('pLang').value=p.Lang2||'';
-  document.getElementById('pPrice').value=p.Price;
-  document.getElementById('pActive').checked=active(p.Active);
-  document.getElementById('pImageFile').value='';
-  document.getElementById('pPreview').src=p.Image||'';
-  document.getElementById('pPreview').classList.toggle('hidden',!p.Image);
-
-  fillCategories(p.Category);
-  document.getElementById('optionEditor').classList.remove('hidden');
-  renderGroupsEditor(p.SKU);
-  openModal('productModal');
-}
-
-function renderGroupsEditor(sku){
-  const saved=sku?groupsFor(sku).map(g=>({...g,_draft:false,items:optionsFor(g)})):[];
-  const all=[...saved,...DRAFT_GROUPS];
-  document.getElementById('groupsEditor').innerHTML=all.map((g,i)=>`
-    <div class="border rounded-xl p-3 mb-2">
-      <div class="flex justify-between"><b>${esc(g.GroupName)}</b><span class="text-xs text-stone-500">${g.SelectionType==='MULTIPLE'?'เลือกหลายรายการ':'เลือกหนึ่งรายการ'} · ${active(g.Required)?'บังคับ':'ไม่บังคับ'}</span></div>
-      ${(g.items||[]).map(o=>`<div class="flex justify-between text-sm py-1"><span>${esc(o.OptionName)} ${Number(o.ExtraPrice)>0?'(+'+money(o.ExtraPrice)+')':''}</span>${g._draft?'<span class="text-xs text-stone-400">รอบันทึก</span>':`<button class="text-red-600" onclick="toggleOption('${escAttr(o.OptionID)}',false)">ซ่อน</button>`}</div>`).join('')}
-      ${g._draft?`<button class="text-sm underline mt-2" onclick="addDraftOption(${i-saved.length})">+ เพิ่มตัวเลือก</button>`:`<button class="text-sm underline mt-2" onclick="addOption('${escAttr(g.GroupID)}','${escAttr(sku)}')">+ เพิ่มตัวเลือก</button>`}
-    </div>`).join('')||'<p class="text-sm text-stone-500">ยังไม่มีกลุ่มตัวเลือก</p>';
-}
-
-document.getElementById('addGroup').onclick=()=>{
-  const name=prompt('ชื่อกลุ่มตัวเลือก เช่น รสชาติ หรือระดับความหวาน'); if(!name||!name.trim())return;
-  const type=confirm('กด OK หากเลือกได้หลายรายการ / Cancel หากเลือกได้รายการเดียว')?'MULTIPLE':'SINGLE';
-  const required=confirm('ต้องบังคับเลือกหรือไม่?');
-  DRAFT_GROUPS.push({GroupName:name.trim(),SelectionType:type,Required:required,MinSelect:required?1:0,MaxSelect:type==='SINGLE'?1:99,Active:true,SortOrder:DRAFT_GROUPS.length+1,items:[]});
-  document.getElementById('optionEditor').classList.remove('hidden');
-  renderGroupsEditor(document.getElementById('editSku').value);
-};
-
-function addDraftOption(index){
-  const g=DRAFT_GROUPS[index]; if(!g)return;
-  const name=prompt('ชื่อรสชาติ/ตัวเลือก'); if(!name||!name.trim())return;
-  const raw=prompt('ราคาเพิ่ม (ใส่ 0 หากไม่มี)','0'); if(raw===null)return;
-  const extra=Number(raw); if(!Number.isFinite(extra)||extra<0)return alert('กรุณาระบุราคาเพิ่มเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
-  g.items.push({OptionName:name.trim(),ExtraPrice:extra,Active:true,SortOrder:g.items.length+1});
-  renderGroupsEditor(document.getElementById('editSku').value);
-}
-
-async function addOption(gid,sku){
-  const name=prompt('ชื่อรสชาติ/ตัวเลือก'); if(!name)return;
-  const raw=prompt('ราคาเพิ่ม (ใส่ 0 หากไม่มี)','0'); if(raw===null)return;
-  const extra=Number(raw); if(!Number.isFinite(extra)||extra<0)return alert('ราคาไม่ถูกต้อง');
-  const g=GROUPS.find(x=>x.GroupID===gid);
-  try{await callServer('saveProductOption',{SKU:sku,GroupID:gid,OptionGroup:g.GroupName,OptionName:name,ExtraPrice:extra,Active:true});await boot();renderGroupsEditor(sku);}catch(e){showError(e);}
-}
-
-async function toggleOption(id,on){
-  try{
-    await callServer('setOptionActive','option',id,on);
-    await boot();
-    renderGroupsEditor(document.getElementById('editSku').value);
-  }catch(e){
-    showError(e);
-  }
-}
-
-function renderManage(){
-  document.getElementById('menuList').innerHTML=MENU.map(p=>`
-    <div class="bg-white rounded-xl p-3 flex items-center gap-3">
-      <div class="w-14 h-14 rounded-lg bg-stone-100 overflow-hidden">
-        ${p.Image
-          ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover">`
-          : '🍰'}
-      </div>
-
-      <div class="flex-1">
-        <b>${esc(p.Name)}</b>
-        <div class="text-xs text-stone-500">
-          ${esc(p.Category)} · ${money(p.Price)} · ${active(p.Active)?'เปิดขาย':'ปิดขาย'}
-        </div>
-      </div>
-
-      <button class="border rounded-lg px-3 py-2"
-        onclick="editProduct('${escAttr(p.SKU)}')">แก้ไข</button>
-    </div>
-  `).join('');
-
-  document.getElementById('categoryList').innerHTML=CATEGORIES.map(c=>`
-    <span class="bg-stone-100 rounded-full px-3 py-1 text-sm">${esc(c.Name)}</span>
-  `).join('');
-}
-
-function renderSummary(s){
-  document.getElementById('summary').innerHTML=[
-    ['ยอดขายรวม',s.total],
-    ['เงินสด',s.cash],
-    ['QR',s.qr],
-    ['จำนวนบิล',s.bills]
-  ].map(([k,v])=>`
-    <div class="bg-white rounded-2xl p-4">
-      <div class="text-stone-500 text-sm">${k}</div>
-      <div class="text-2xl font-bold mt-2">
-        ${k==='จำนวนบิล'?(v||0):money(v)}
-      </div>
-    </div>
-  `).join('');
-}
-
-async function refreshOrders(){
-  let orders=await callServer('getTodayOrders');
-
-  document.getElementById('history').innerHTML=
-    orders.slice().map(o=>`
-      <div class="bg-white rounded-xl p-3">
-        <div class="flex justify-between gap-2">
-          <b>${esc(o.Invoice)}</b>
-          <b>${money(o.Total)}</b>
-        </div>
-
-        <div class="text-xs text-stone-500">
-          ${esc(o.PaymentType)} · ${esc(o.Status)}
-        </div>
-
-        <div class="text-sm mt-2">
-          ${(o.items||[]).map(i=>`
-            <div>
-              ${esc(i.Name)} × ${i.Qty}
-              <div class="text-xs text-stone-500">${esc(i.OptionsText||'')}</div>
-            </div>
-          `).join('')}
-        </div>
-
-        ${o.Status!=='CANCELLED'?`
-          <button class="text-red-600 text-sm underline mt-2"
-            onclick="cancelBill('${escAttr(o.Invoice)}')">
-            ยกเลิกบิล
-          </button>
-        `:''}
-      </div>
-    `).join('') || '<p class="text-stone-500">ยังไม่มีรายการวันนี้</p>';
-}
-
-async function cancelBill(invoice){
-  let reason=prompt('เหตุผลที่ยกเลิกบิล','บิลทดลอง');
-  if(reason===null)return;
-  if(!confirm('ยืนยันยกเลิกบิล '+invoice+'? บิลจะยังอยู่ในประวัติแต่ไม่นับยอดขาย'))return;
-
-  try{
-    await callServer('cancelOrder',invoice,reason);
-    await refreshOrders();
-    BOOT.summary=await callServer('getTodaySummary');
-    renderSummary(BOOT.summary);
-    alert('ยกเลิกบิลแล้ว โดยเก็บประวัติไว้');
-  }catch(e){
-    showError(e);
-  }
-}
-
-document.getElementById('addProduct').onclick=()=>{
-  document.getElementById('productModalTitle').textContent='เพิ่มสินค้า';
-  ['editSku','pName','pLang','pPrice'].forEach(id=>{
-    document.getElementById(id).value='';
-  });
-  document.getElementById('pActive').checked=true;
-  document.getElementById('pImageFile').value='';
-  document.getElementById('pPreview').classList.add('hidden');
-  DRAFT_GROUPS=[];
-  PRODUCT_SAVE_PENDING=false;
-  document.getElementById('optionEditor').classList.remove('hidden');
-  renderGroupsEditor('');
-  fillCategories('');
-  openModal('productModal');
-};
-
-document.getElementById('saveProduct').onclick=async()=>{
-  const btn=document.getElementById('saveProduct');
-  if(btn.disabled)return;
-  const name=document.getElementById('pName').value.trim();
-  const priceText=document.getElementById('pPrice').value.trim();
-  const price=Number(priceText);
-  if(!name){alert('กรุณากรอกชื่อสินค้า');return;}
-  if(priceText===''||!Number.isFinite(price)||price<0){alert('กรุณากรอกราคาเป็นตัวเลขตั้งแต่ 0 บาทขึ้นไป');return;}
-  if(!document.getElementById('pCategory').value){alert('กรุณาเลือกหมวดหมู่สินค้า');return;}
-
-  btn.disabled=true;
-  try{
-    setSync('syncing','กำลังบันทึก');
-    let sku=document.getElementById('editSku').value.trim();
-    let image=MENU.find(p=>String(p.SKU)===sku)?.Image||'';
-    const f=document.getElementById('pImageFile').files[0];
-    if(f){
-      const up=await callServer('uploadProductImage',await fileToDataUrl(f),f.name,f.type);
-      if(!up||!up.url)throw new Error('อัปโหลดรูปสินค้าไม่สำเร็จ');
-      image=up.url;
-    }
-    const payload={SKU:sku,Name:name,Lang2:document.getElementById('pLang').value.trim(),Price:price,Category:document.getElementById('pCategory').value,Active:document.getElementById('pActive').checked,Image:image};
-    const saved=await callServer('saveMenuItem',payload);
-    if(!saved||!saved.success||!saved.SKU)throw new Error('ระบบบันทึกสินค้าไม่ส่ง SKU กลับมา');
-    sku=String(saved.SKU);
-    document.getElementById('editSku').value=sku;
-
-    for(const g of DRAFT_GROUPS){
-      if(!g.GroupID){
-        const gr=await callServer('saveOptionGroup',{SKU:sku,GroupName:g.GroupName,SelectionType:g.SelectionType,Required:g.Required,MinSelect:g.MinSelect,MaxSelect:g.MaxSelect,Active:true,SortOrder:g.SortOrder});
-        if(!gr||!gr.success||!gr.GroupID)throw new Error('บันทึกกลุ่ม '+g.GroupName+' ไม่สำเร็จ');
-        g.GroupID=gr.GroupID;
-      }
-      for(const o of g.items){
-        if(!o.OptionID){
-          const op=await callServer('saveProductOption',{SKU:sku,GroupID:g.GroupID,OptionGroup:g.GroupName,OptionName:o.OptionName,ExtraPrice:o.ExtraPrice,Active:true,SortOrder:o.SortOrder});
-          if(!op||!op.success||!op.OptionID)throw new Error('บันทึกตัวเลือก '+o.OptionName+' ไม่สำเร็จ');
-          o.OptionID=op.OptionID;
-        }
-      }
-    }
-    DRAFT_GROUPS=[];
-    PRODUCT_SAVE_PENDING=false;
-    closeModal('productModal');
-    await boot();
-    alert('บันทึกสินค้าและตัวเลือกเรียบร้อย');
-  }catch(e){
-    showError(e);
-  }finally{
-    btn.disabled=false;
-  }
-};
-
-function fileToDataUrl(file){
-  return new Promise((res,rej)=>{
-    let r=new FileReader();
-    r.onload=()=>res(r.result);
-    r.onerror=rej;
-    r.readAsDataURL(file);
-  });
-}
-
-document.getElementById('addCategory').onclick=async()=>{
-  let name=document.getElementById('newCategory').value.trim();
-  if(!name)return;
-  try{
-    await callServer('saveCategory',{name});
-    document.getElementById('newCategory').value='';
-    await boot();
-  }catch(e){
-    showError(e);
-  }
-};
-
-document.getElementById('saveQr').onclick=async()=>{
-  let f=document.getElementById('qrFile').files[0];
-  if(!f)return alert('เลือกรูป QR ก่อน');
-  try{
-    let up=await callServer('saveQrImage',await fileToDataUrl(f),f.name,f.type);
-    BOOT.settings.QRImage=up.url;
-    document.getElementById('qrPreview').src=up.url;
-    alert('บันทึกรูป QR แล้ว');
-  }catch(e){
-    showError(e);
-  }
-};
-
 document.getElementById('checkout').onclick=()=>{
   if(!CART.length)return alert('กรุณาเลือกสินค้าก่อน');
 
@@ -1156,7 +608,6 @@ document.getElementById('checkout').onclick=()=>{
   document.querySelectorAll('[data-pay]').forEach(b=>{
     b.className='paytype border rounded-xl py-3';
   });
-
   document.querySelector('[data-pay="QR"]').className=
     'paytype bg-[#A8C64A] rounded-xl py-3 font-semibold';
 
@@ -1195,9 +646,7 @@ document.getElementById('salesSource').onchange=()=>{
 document.querySelectorAll('[data-pay]').forEach(b=>{
   b.onclick=()=>{
     paymentType=b.dataset.pay;
-    document.querySelectorAll('[data-pay]').forEach(x=>{
-      x.className='paytype border rounded-xl py-3';
-    });
+    document.querySelectorAll('[data-pay]').forEach(x=>x.className='paytype border rounded-xl py-3');
     b.className='paytype bg-[#A8C64A] rounded-xl py-3 font-semibold';
     document.getElementById('cashBox').classList.toggle('hidden',paymentType!=='CASH');
     document.getElementById('qrPayBox').classList.toggle('hidden',paymentType!=='QR');
@@ -1292,31 +741,6 @@ document.getElementById('confirmPay').onclick=async()=>{
     showError(e);
   }
 };
-
-document.querySelectorAll('.navbtn').forEach(b=>{
-  b.onclick=async()=>{
-    document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
-    document.getElementById('view-'+b.dataset.view).classList.remove('hidden');
-
-    document.querySelectorAll('.navbtn').forEach(x=>{
-      x.className='navbtn rounded-xl px-4 py-2 text-sm';
-    });
-
-    b.className='navbtn bg-[#A8C64A] rounded-xl px-4 py-2 text-sm font-semibold';
-
-    try{
-      if(b.dataset.view==='history'){
-        await refreshOrders();
-      }
-      if(b.dataset.view==='summary'){
-        BOOT.summary=await callServer('getTodaySummary');
-        renderSummary(BOOT.summary);
-      }
-    }catch(e){
-      showError(e);
-    }
-  };
-});
 
 document.querySelectorAll('[data-close]').forEach(b=>{
   b.onclick=()=>closeModal(b.dataset.close);
