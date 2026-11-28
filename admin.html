@@ -383,23 +383,31 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <p class="text-xs text-stone-500 mb-4" id="adjStockCurrent">คงเหลือปัจจุบัน: 0</p>
     <input type="hidden" id="adjStockId">
 
-    <div class="grid grid-cols-3 gap-2 mb-3">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
       <button type="button" data-adj-type="IN" class="adj-btn bg-green-100 border-2 border-green-500 text-green-800 font-bold py-2 rounded-xl text-xs">
-        + รับของเข้า
+        + รับเข้า
       </button>
       <button type="button" data-adj-type="OUT" class="adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs">
-        − เบิกใช้งาน
+        − เบิกออก
       </button>
       <button type="button" data-adj-type="WASTE" class="adj-btn border border-stone-200 text-red-600 py-2 rounded-xl text-xs">
-        🗑 ของเสีย/ทิ้ง
+        🗑 ของเสีย
+      </button>
+      <button type="button" data-adj-type="SET" class="adj-btn border border-stone-200 text-blue-700 py-2 rounded-xl text-xs font-semibold">
+        🔄 ปรับเป็น
       </button>
     </div>
 
-    <label class="text-xs font-semibold text-stone-600 text-left block">จำนวน</label>
-    <input id="adjQty" type="number" step="0.1" class="w-full border rounded-xl p-2.5 text-xl font-bold text-center mb-2" placeholder="0">
+    <div class="flex items-center justify-between mb-1">
+      <label class="text-xs font-semibold text-stone-600" id="adjQtyLabel">จำนวน</label>
+      <button type="button" onclick="setAdjZero()" class="text-[11px] text-red-600 hover:text-red-700 font-bold bg-red-50 hover:bg-red-100 px-2.5 py-0.5 rounded-lg border border-red-200 transition cursor-pointer">
+        ⚡ ตั้งค่าเป็น 0 (ของหมด)
+      </button>
+    </div>
+    <input id="adjQty" type="number" step="0.1" min="0" class="w-full border rounded-xl p-2.5 text-xl font-bold text-center mb-2" placeholder="0">
 
     <label class="text-xs font-semibold text-stone-600 text-left block">หมายเหตุ</label>
-    <input id="adjNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="เช่น ซื้อเพิ่มจากแม็คโคร">
+    <input id="adjNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="เช่น ของหมด หรือ ซื้อเพิ่ม">
 
     <div class="flex gap-2">
       <button onclick="closeModal('modalAdjustStock')" class="flex-1 border rounded-xl py-2.5 text-sm font-semibold">ยกเลิก</button>
@@ -1039,29 +1047,34 @@ function renderStockTable() {
   }
 
   tbody.innerHTML = filtered.map(s => {
-    const isLow = Number(s.current_qty) <= Number(s.min_qty);
+    const qty = Number(s.current_qty);
+    const minQty = Number(s.min_qty);
+    const isOut = qty <= 0;
+    const isLow = !isOut && qty <= minQty;
+
     return `
       <tr class="hover:bg-stone-50 transition">
-        <td class="py-3 font-semibold ${isLow ? 'text-red-600' : ''}">
+        <td class="py-3 font-semibold ${isOut ? 'text-stone-400' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
           ${s.item_name}
-          ${isLow ? '<span class="ml-1.5 text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
+          ${isOut ? '<span class="ml-1.5 text-[10px] bg-red-600 text-white font-bold px-2 py-0.5 rounded-full shadow-xs">หมด (0)</span>' : ''}
+          ${isLow ? '<span class="ml-1.5 text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">ใกล้หมด</span>' : ''}
         </td>
         <td class="py-3 text-stone-500">${s.sku || '-'}</td>
         <td class="py-3 text-stone-600">${s.category || 'ทั่วไป'}</td>
-        <td class="py-3 text-right font-bold ${isLow ? 'text-red-600' : 'text-stone-800'}">
-          ${Number(s.current_qty).toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
+        <td class="py-3 text-right font-bold ${isOut ? 'text-red-600' : (isLow ? 'text-amber-700' : 'text-stone-800')}">
+          ${qty.toLocaleString()} <span class="text-xs font-normal text-stone-500">${s.unit}</span>
         </td>
-        <td class="py-3 text-right text-stone-500">${Number(s.min_qty).toLocaleString()} ${s.unit}</td>
+        <td class="py-3 text-right text-stone-500">${minQty.toLocaleString()} ${s.unit}</td>
         <td class="py-3 text-right text-stone-600">${money(s.cost_per_unit)}</td>
         <td class="py-3 text-center">
           <div class="flex items-center justify-center gap-1.5">
-            <button onclick="openAdjustModal(${s.id})" class="text-xs bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-semibold">
+            <button onclick="openAdjustModal(${s.id})" class="text-xs bg-stone-100 hover:bg-stone-200 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
               ปรับยอด
             </button>
-            <button onclick="editStock(${s.id})" class="text-xs text-blue-600 hover:underline px-1">
+            <button onclick="editStock(${s.id})" class="text-xs text-blue-600 hover:underline px-1 cursor-pointer">
               แก้ไข
             </button>
-            <button onclick="deleteStock(${s.id})" class="text-xs text-red-500 hover:underline px-1">
+            <button onclick="deleteStock(${s.id})" class="text-xs text-red-500 hover:underline px-1 cursor-pointer">
               ลบ
             </button>
           </div>
@@ -1184,23 +1197,45 @@ document.querySelectorAll('[data-adj-type]').forEach(b => {
   b.onclick = () => setAdjType(b.dataset.adjType);
 });
 
+function setAdjZero() {
+  setAdjType('SET');
+  document.getElementById('adjQty').value = '0';
+  document.getElementById('adjNote').value = 'สินค้าหมด';
+}
+
 function setAdjType(type) {
   CURRENT_ADJ_TYPE = type;
   document.querySelectorAll('[data-adj-type]').forEach(b => {
-    b.className = 'adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs';
+    b.className = 'adj-btn border border-stone-200 text-stone-700 py-2 rounded-xl text-xs font-semibold cursor-pointer';
   });
   const activeBtn = document.querySelector(`[data-adj-type="${type}"]`);
-  if (type === 'IN') activeBtn.className = 'adj-btn bg-green-100 border-2 border-green-500 text-green-800 font-bold py-2 rounded-xl text-xs';
-  if (type === 'OUT') activeBtn.className = 'adj-btn bg-stone-200 border-2 border-stone-600 text-stone-900 font-bold py-2 rounded-xl text-xs';
-  if (type === 'WASTE') activeBtn.className = 'adj-btn bg-red-100 border-2 border-red-500 text-red-800 font-bold py-2 rounded-xl text-xs';
+  if (type === 'IN' && activeBtn) activeBtn.className = 'adj-btn bg-green-100 border-2 border-green-500 text-green-800 font-bold py-2 rounded-xl text-xs cursor-pointer';
+  if (type === 'OUT' && activeBtn) activeBtn.className = 'adj-btn bg-stone-200 border-2 border-stone-600 text-stone-900 font-bold py-2 rounded-xl text-xs cursor-pointer';
+  if (type === 'WASTE' && activeBtn) activeBtn.className = 'adj-btn bg-red-100 border-2 border-red-500 text-red-800 font-bold py-2 rounded-xl text-xs cursor-pointer';
+  if (type === 'SET' && activeBtn) activeBtn.className = 'adj-btn bg-blue-100 border-2 border-blue-500 text-blue-800 font-bold py-2 rounded-xl text-xs cursor-pointer';
+
+  const label = document.getElementById('adjQtyLabel');
+  if (label) {
+    if (type === 'SET') label.textContent = 'ยอดคงเหลือใหม่ที่ต้องการกำหนด (ใส่ 0 ได้)';
+    else if (type === 'IN') label.textContent = 'จำนวนที่รับเข้าเพิ่ม';
+    else if (type === 'OUT') label.textContent = 'จำนวนที่เบิกใช้งาน';
+    else if (type === 'WASTE') label.textContent = 'จำนวนของเสีย/ทิ้ง';
+  }
 }
 
 document.getElementById('btnConfirmAdjust').onclick = async () => {
   const id = document.getElementById('adjStockId').value;
-  const qty = Number(document.getElementById('adjQty').value);
+  const qtyInput = document.getElementById('adjQty').value.trim();
+  const qty = Number(qtyInput);
   const note = document.getElementById('adjNote').value.trim();
 
-  if (!qty || qty <= 0) return alert('กรุณากรอกจำนวนที่มากกว่า 0');
+  if (qtyInput === '' || isNaN(qty) || qty < 0) {
+    return alert('กรุณากรอกจำนวนที่ถูกต้อง (ต้องเป็น 0 หรือมากกว่า 0)');
+  }
+
+  if (CURRENT_ADJ_TYPE !== 'SET' && qty === 0) {
+    return alert('สำหรับการรับเข้า/เบิกออก กรุณาระบุจำนวนที่มากกว่า 0 หรือเลือก "ปรับเป็น" เพื่อตั้งยอดคงเหลือเป็น 0');
+  }
 
   const item = STOCKS.find(s => s.id === Number(id));
   if (!item) return;
@@ -1208,6 +1243,7 @@ document.getElementById('btnConfirmAdjust').onclick = async () => {
   let newQty = Number(item.current_qty);
   if (CURRENT_ADJ_TYPE === 'IN') newQty += qty;
   if (CURRENT_ADJ_TYPE === 'OUT' || CURRENT_ADJ_TYPE === 'WASTE') newQty = Math.max(0, newQty - qty);
+  if (CURRENT_ADJ_TYPE === 'SET') newQty = Math.max(0, qty);
 
   try {
     await db.from('stocks').update({ current_qty: newQty, updated_at: new Date().toISOString() }).eq('id', id);
@@ -1215,8 +1251,8 @@ document.getElementById('btnConfirmAdjust').onclick = async () => {
       stock_id: id,
       item_name: item.item_name,
       type: CURRENT_ADJ_TYPE,
-      qty: qty,
-      note: note
+      qty: CURRENT_ADJ_TYPE === 'SET' ? newQty : qty,
+      note: note || (newQty === 0 ? 'ปรับยอดเป็น 0 (สินค้าหมด)' : (CURRENT_ADJ_TYPE === 'SET' ? 'ตรวจนับ/ปรับยอดคงเหลือ' : ''))
     });
 
     closeModal('modalAdjustStock');
