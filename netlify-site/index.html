@@ -51,6 +51,19 @@
     background: rgba(255, 255, 255, 0.98);
     backdrop-filter: blur(12px);
   }
+
+  /* Hide Netlify Drawer / Powered by Netlify Badges */
+  #netlify-hud-container,
+  [data-netlify-deploy-id],
+  .netlify-badge,
+  iframe[id*="netlify"],
+  div[id*="netlify-drawer"],
+  div[class*="netlify-hud"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
 </style>
 </head>
 <body class="antialiased min-h-screen">
