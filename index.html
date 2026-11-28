@@ -154,37 +154,76 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <!-- ข้อมูลผู้สั่งซื้อและช่องทางรับสินค้า -->
     <div class="space-y-3.5 text-sm">
       <div class="flex items-center justify-between">
-        <span class="text-stone-500 font-medium">ชื่อผู้สั่งซื้อ</span>
-        <input id="summaryCustName" class="text-right font-bold text-stone-900 border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[200px]" value="ลูกค้าทั่วไป" placeholder="ชื่อผู้สั่งซื้อ">
+        <span class="text-stone-600 font-medium flex items-center gap-1">
+          <span>ชื่อผู้สั่งซื้อ / ผู้รับ</span>
+          <span class="req-star text-red-500 font-bold hidden">*</span>
+        </span>
+        <input id="summaryCustName" class="text-right font-bold text-stone-900 border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[210px]" value="ลูกค้าทั่วไป" placeholder="ชื่อผู้รับสินค้า">
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-stone-500 font-medium">เบอร์โทรศัพท์</span>
-        <input id="summaryCustPhone" class="text-right font-bold text-stone-900 border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[200px]" value="0888888888" placeholder="เบอร์โทรศัพท์">
+        <span class="text-stone-600 font-medium flex items-center gap-1">
+          <span>เบอร์โทรศัพท์ติดต่อ</span>
+          <span class="req-star text-red-500 font-bold hidden">*</span>
+        </span>
+        <input id="summaryCustPhone" type="tel" class="text-right font-bold text-stone-900 border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[210px]" value="0888888888" placeholder="08XXXXXXXX">
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-stone-500 font-medium">วิธีรับสินค้า</span>
-        <select id="summaryPickupMethod" class="text-right font-bold text-stone-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
+        <span class="text-stone-600 font-medium">วิธีรับสินค้า</span>
+        <select id="summaryPickupMethod" class="text-right font-bold text-stone-900 bg-transparent border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
           <option value="รับหน้าร้าน">รับหน้าร้าน</option>
           <option value="ทานที่ร้าน">ทานที่ร้าน</option>
-          <option value="เดลิเวอรี่">เดลิเวอรี่</option>
-          <option value="จัดส่งพัสดุ">จัดส่งพัสดุ</option>
+          <option value="เดลิเวอรี่">เดลิเวอรี่ (ส่งด่วน)</option>
+          <option value="จัดส่งพัสดุ">จัดส่งพัสดุ (ทั่วประเทศ)</option>
         </select>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-stone-500 font-medium">วิธีชำระเงิน</span>
-        <select id="summaryPayMethod" class="text-right font-bold text-[#536D1C] bg-transparent border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
-          <option value="QR">โอนเงินสแกน QR (ออนไลน์)</option>
+        <span class="text-stone-600 font-medium">วิธีชำระเงิน</span>
+        <select id="summaryPayMethod" class="text-right font-bold text-[#536D1C] bg-transparent border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
+          <option value="QR">โอนเงินสแกน QR (ออนไลน์ PromptPay)</option>
           <option value="CASH">เงินสด (Cash)</option>
           <option value="PLATFORM">ชำระผ่านแอปเดลิเวอรี่</option>
         </select>
       </div>
       <div id="summaryDeliveryPlatformBox" class="hidden flex items-center justify-between">
-        <span class="text-stone-500 font-medium">แอปเดลิเวอรี่</span>
-        <select id="summaryDeliveryPlatform" class="text-right font-bold text-stone-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
+        <span class="text-stone-600 font-medium">แอปเดลิเวอรี่</span>
+        <select id="summaryDeliveryPlatform" class="text-right font-bold text-stone-900 bg-transparent border-b border-stone-200 hover:border-stone-400 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
           <option value="LINE MAN">LINE MAN</option>
           <option value="GRAB">Grab</option>
           <option value="SHOPEEFOOD">ShopeeFood</option>
         </select>
+      </div>
+
+      <!-- ส่วนกรอกที่อยู่และข้อมูลจัดส่งสำหรับการสั่งซื้อออนไลน์ / ส่งพัสดุ -->
+      <div id="summaryDeliveryAddressBox" class="hidden mt-3 pt-3 border-t border-stone-200 space-y-3 bg-stone-50/70 p-3.5 rounded-2xl border">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-stone-800 flex items-center gap-1.5">
+            <span>📦</span>
+            <span>ข้อมูลที่อยู่สำหรับจัดส่งออนไลน์</span>
+          </span>
+          <span class="text-[11px] text-red-500 font-bold">* จำเป็นต้องกรอก</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-600 mb-1">
+            ที่อยู่จัดส่งโดยละเอียด <span class="text-red-500">*</span>
+          </label>
+          <textarea id="summaryAddress" rows="2" class="w-full border border-stone-200 rounded-xl p-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-800 focus:outline-none bg-white" placeholder="บ้านเลขที่, หมู่บ้าน/อาคาร, ซอย, ถนน, ตำบล/แขวง, อำเภอ/เขต, จังหวัด, รหัสไปรษณีย์ 5 หลัก"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">
+              จุดสังเกต / หมายเหตุถึงคนส่ง
+            </label>
+            <input id="summaryLandmark" class="w-full border border-stone-200 rounded-xl p-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-800 focus:outline-none bg-white" placeholder="เช่น ฝากไว้ป้อมยาม, โทรแจ้งก่อน">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">
+              LINE ID หรือเบอร์สำรอง
+            </label>
+            <input id="summaryLineContact" class="w-full border border-stone-200 rounded-xl p-2 text-xs text-stone-900 placeholder:text-stone-400 focus:border-stone-800 focus:outline-none bg-white" placeholder="สำหรับแจ้งเลขพัสดุ/ติดต่อ">
+          </div>
+        </div>
       </div>
     </div>
 
@@ -897,14 +936,20 @@ document.getElementById('checkout').onclick = () => {
     document.getElementById('summaryPickupMethod').value = 'เดลิเวอรี่';
     document.getElementById('summaryPayMethod').value = 'PLATFORM';
     document.getElementById('summaryDeliveryPlatformBox').classList.remove('hidden');
+    document.getElementById('summaryCustName').value = '';
+    document.getElementById('summaryCustPhone').value = '';
   } else if (currentChannel === 'WEBSITE') {
     document.getElementById('summaryPickupMethod').value = 'จัดส่งพัสดุ';
     document.getElementById('summaryPayMethod').value = 'QR';
     document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
+    document.getElementById('summaryCustName').value = '';
+    document.getElementById('summaryCustPhone').value = '';
   } else {
     document.getElementById('summaryPickupMethod').value = 'รับหน้าร้าน';
     document.getElementById('summaryPayMethod').value = 'QR';
     document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
+    document.getElementById('summaryCustName').value = 'ลูกค้าทั่วไป';
+    document.getElementById('summaryCustPhone').value = '0888888888';
   }
 
   const listContainer = document.getElementById('summaryItemsList');
@@ -926,10 +971,33 @@ document.getElementById('checkout').onclick = () => {
   }).join('');
 
   onSummaryPayMethodChange();
+  onSummaryPickupMethodChange();
   openModal('orderSummaryModal');
 };
 
 document.getElementById('summaryPayMethod').onchange = onSummaryPayMethodChange;
+document.getElementById('summaryPickupMethod').onchange = onSummaryPickupMethodChange;
+
+function onSummaryPickupMethodChange() {
+  const method = document.getElementById('summaryPickupMethod').value;
+  const isDelivery = method === 'จัดส่งพัสดุ' || method === 'เดลิเวอรี่' || currentChannel === 'WEBSITE';
+  
+  const addrBox = document.getElementById('summaryDeliveryAddressBox');
+  if (addrBox) addrBox.classList.toggle('hidden', !isDelivery);
+
+  document.querySelectorAll('.req-star').forEach(star => {
+    star.classList.toggle('hidden', !isDelivery);
+  });
+
+  if (isDelivery) {
+    if (document.getElementById('summaryCustName').value === 'ลูกค้าทั่วไป') {
+      document.getElementById('summaryCustName').value = '';
+    }
+    if (document.getElementById('summaryCustPhone').value === '0888888888') {
+      document.getElementById('summaryCustPhone').value = '';
+    }
+  }
+}
 
 function onSummaryPayMethodChange() {
   const method = document.getElementById('summaryPayMethod').value;
@@ -966,11 +1034,35 @@ document.getElementById('summaryCashInput').oninput = updateSummaryCashChange;
 
 document.getElementById('btnConfirmOrder').onclick = async () => {
   const total = cartTotal();
-  const custName = document.getElementById('summaryCustName').value.trim() || 'ลูกค้าทั่วไป';
-  const custPhone = document.getElementById('summaryCustPhone').value.trim() || '';
+  const custName = document.getElementById('summaryCustName').value.trim();
+  const custPhone = document.getElementById('summaryCustPhone').value.trim();
   const pickupMethod = document.getElementById('summaryPickupMethod').value;
   const payMethod = document.getElementById('summaryPayMethod').value;
   const platform = document.getElementById('summaryDeliveryPlatform').value;
+  const isDelivery = pickupMethod === 'จัดส่งพัสดุ' || pickupMethod === 'เดลิเวอรี่' || currentChannel === 'WEBSITE';
+
+  // ตรวจสอบข้อมูลจำเป็นกรณีส่งออนไลน์
+  if (isDelivery) {
+    if (!custName || custName === 'ลูกค้าทั่วไป') {
+      alert('⚠️ กรุณากรอก "ชื่อผู้รับสินค้า" สำหรับการจัดส่งออนไลน์');
+      document.getElementById('summaryCustName').focus();
+      return;
+    }
+
+    const cleanPhone = custPhone.replace(/[^0-9]/g, '');
+    if (!cleanPhone || cleanPhone.length < 9) {
+      alert('⚠️ กรุณากรอก "เบอร์โทรศัพท์ติดต่อ" ที่ถูกต้อง (9-10 หลัก)\nเพื่อให้เจ้าหน้าที่จัดส่งสามารถติดต่อได้');
+      document.getElementById('summaryCustPhone').focus();
+      return;
+    }
+
+    const address = document.getElementById('summaryAddress').value.trim();
+    if (!address || address.length < 8) {
+      alert('⚠️ กรุณากรอก "ที่อยู่จัดส่งโดยละเอียด"\n(บ้านเลขที่, ซอย, ถนน, ตำบล/แขวง, อำเภอ/เขต, จังหวัด, รหัสไปรษณีย์ 5 หลัก)');
+      document.getElementById('summaryAddress').focus();
+      return;
+    }
+  }
 
   let cashReceived = 0;
   let changeAmount = 0;
@@ -984,7 +1076,16 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
   }
 
   const invoice = BOOT?.invoice || (`LAP${new Date().toISOString().slice(0,10).replace(/-/g,'')}${String(Date.now()).slice(-8)}`);
-  const orderNote = `[ผู้สั่ง: ${custName}, เบอร์: ${custPhone}, วิธีรับ: ${pickupMethod}]`;
+  
+  let orderNote = `[ผู้สั่ง: ${custName || 'ลูกค้าทั่วไป'}, เบอร์: ${custPhone || '-'}, วิธีรับ: ${pickupMethod}]`;
+  if (isDelivery) {
+    const address = document.getElementById('summaryAddress').value.trim();
+    const landmark = document.getElementById('summaryLandmark').value.trim();
+    const lineContact = document.getElementById('summaryLineContact').value.trim();
+    orderNote += ` [ที่อยู่จัดส่ง: ${address}]`;
+    if (landmark) orderNote += ` [จุดสังเกต: ${landmark}]`;
+    if (lineContact) orderNote += ` [LINE: ${lineContact}]`;
+  }
 
   const order = {
     invoice: invoice,
@@ -992,7 +1093,7 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
     total: total,
     paymentType: payMethod,
     source: currentChannel === 'DELIVERY' ? 'DELIVERY_APP' : (currentChannel === 'WEBSITE' ? 'WEBSITE' : 'POS'),
-    sourceDetail: payMethod === 'PLATFORM' ? platform : pickupMethod,
+    sourceDetail: isDelivery ? `${pickupMethod}` : (payMethod === 'PLATFORM' ? platform : pickupMethod),
     externalOrderID: custPhone,
     cashReceived: cashReceived,
     changeAmount: changeAmount,

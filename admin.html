@@ -958,7 +958,19 @@ async function loadOrdersHistory() {
           `).join('')}
         </div>
 
-        ${o.order_note ? `<div class="text-xs text-amber-800 bg-amber-50 rounded-lg p-1.5 mt-2">หมายเหตุ: ${esc(o.order_note)}</div>` : ''}
+        ${o.order_note ? `
+          <div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2">
+            <div class="font-bold flex items-center justify-between mb-1">
+              <span>📝 ข้อมูลและที่อยู่จัดส่ง:</span>
+              ${o.order_note.includes('ที่อยู่จัดส่ง:') ? `
+                <button type="button" onclick="copyOrderShipping('${escAttr(o.order_note)}')" class="text-[11px] bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold px-2 py-0.5 rounded-md cursor-pointer transition">
+                  📋 คัดลอกที่อยู่
+                </button>
+              ` : ''}
+            </div>
+            <div class="whitespace-pre-wrap leading-relaxed">${esc(o.order_note)}</div>
+          </div>
+        ` : ''}
 
         ${!isCancelled ? `
           <div class="mt-3 text-right border-t pt-2">
@@ -970,6 +982,20 @@ async function loadOrdersHistory() {
       </div>
     `;
   }).join('');
+}
+
+function copyOrderShipping(text) {
+  try {
+    navigator.clipboard.writeText(text);
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  alert('คัดลอกข้อมูลและที่อยู่จัดส่งแล้ว');
 }
 
 async function cancelBill(invoice) {
