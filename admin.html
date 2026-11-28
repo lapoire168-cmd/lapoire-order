@@ -161,17 +161,41 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div id="summaryCards" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
     </section>
 
-    <!-- 3. แถบประวัติการขาย & ยกเลิกบิล -->
+    <!-- 3. แถบประวัติการขาย & ยกเลิกบิล & จัดการสถานะออเดอร์ -->
     <section id="tab-history" class="tab-content hidden space-y-4">
-      <div class="flex justify-between items-center">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
         <div>
-          <h2 class="text-2xl font-bold">ประวัติการขายวันนี้</h2>
-          <p class="text-xs text-stone-500">สามารถตรวจสอบและกดยกเลิกบิลได้ที่นี่</p>
+          <h2 class="text-2xl font-bold">ประวัติการขายและรายการออเดอร์</h2>
+          <p class="text-xs text-stone-500">ตรวจสอบสถานะ จัดการออเดอร์เดลิเวอรี่ และจัดการยกเลิกบิล</p>
         </div>
-        <button onclick="loadOrdersHistory()" class="text-xs bg-stone-100 hover:bg-stone-200 border px-3 py-1.5 rounded-xl font-semibold">
-          🔄 รีเฟรชประวัติ
-        </button>
+        <div class="flex items-center gap-2">
+          <select id="historyDateRange" onchange="loadOrdersHistory()" class="text-xs bg-white border border-stone-200 px-3 py-1.5 rounded-xl font-semibold shadow-2xs">
+            <option value="today">📅 วันนี้</option>
+            <option value="yesterday">📅 เมื่อวาน</option>
+            <option value="7days">📅 7 วันล่าสุด</option>
+            <option value="all">📅 ทั้งหมด</option>
+          </select>
+          <button onclick="loadOrdersHistory()" class="text-xs bg-stone-100 hover:bg-stone-200 border px-3 py-1.5 rounded-xl font-semibold cursor-pointer">
+            🔄 รีเฟรช
+          </button>
+        </div>
       </div>
+
+      <!-- ช่องค้นหา & แถบฟิลเตอร์สถานะ (Status Tabs) -->
+      <div class="bg-white rounded-2xl p-3 border shadow-xs space-y-3">
+        <div class="relative">
+          <input type="text" id="orderSearchInput" oninput="onOrderSearchChange(this.value)"
+                 placeholder="🔍 ค้นหาเลขออเดอร์, ชื่อลูกค้า, เบอร์โทร..." 
+                 class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A8C64A]">
+          <button type="button" id="orderSearchClearBtn" onclick="clearOrderSearch()" class="hidden absolute right-3 top-2.5 text-stone-400 hover:text-stone-600 text-xs cursor-pointer">✕</button>
+        </div>
+
+        <!-- แท็บแยกหมวดหมู่สถานะ (Status Tabs) -->
+        <div id="orderStatusTabs" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none text-xs font-bold">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
       <div id="ordersHistoryList" class="space-y-3"></div>
     </section>
 
@@ -1888,7 +1912,7 @@ document.getElementById('btnSaveQr').onclick = async () => {
 async function loadSummary() {
   if (!db) return;
   const startOfDay = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
-  const { data } = await db.from('orders').select('total, payment_type, status').gte('timestamp', startOfDay).eq('status', 'PAID');
+  const { data } = await db.from('orders').select('total, payment_type, status').gte('timestamp', startOfDay).in('status', ['PAID', 'CONFIRMED', 'DELIVERING', 'COMPLETED']);
   const list = data || [];
 
   const total = Math.round(list.reduce((s, r) => s + Number(r.total || 0), 0) * 100) / 100;
@@ -1912,71 +1936,326 @@ async function loadSummary() {
 }
 
 /* ========================================================
-   3. ORDERS HISTORY (ประวัติการขาย & ยกเลิกบิล)
+   3. ORDERS HISTORY & STATUS MANAGEMENT (ประวัติการขาย & สถานะออเดอร์)
 ======================================================== */
+let ALL_ORDERS = [];
+let CURRENT_ORDER_STATUS_TAB = 'ACTIVE'; // 'ACTIVE' (ปกติไม่รวมยกเลิก), 'PENDING', 'PAID', 'DELIVERING', 'COMPLETED', 'CANCELLED', 'ALL'
+let ORDER_SEARCH_QUERY = '';
+
 async function loadOrdersHistory() {
   if (!db) return;
-  const startOfDay = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
-  const { data: orders } = await db.from('orders').select('*, order_items(*)').gte('timestamp', startOfDay).order('timestamp', { ascending: false });
-
-  const list = orders || [];
   const container = document.getElementById('ordersHistoryList');
-  if (!list.length) {
-    container.innerHTML = '<p class="text-stone-400 text-sm py-4 text-center">ยังไม่มีรายการขายวันนี้</p>';
+  if (!container) return;
+
+  const dateRange = document.getElementById('historyDateRange')?.value || 'today';
+  let query = db.from('orders').select('*, order_items(*)').order('timestamp', { ascending: false });
+
+  const now = new Date();
+  if (dateRange === 'today') {
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString();
+    query = query.gte('timestamp', startOfDay);
+  } else if (dateRange === 'yesterday') {
+    const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0).toISOString();
+    const endOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).toISOString();
+    query = query.gte('timestamp', startOfYesterday).lt('timestamp', endOfYesterday);
+  } else if (dateRange === '7days') {
+    const past7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    query = query.gte('timestamp', past7Days);
+  } // 'all' fetches all
+
+  const { data, error } = await query;
+  if (error) {
+    console.error('Error fetching orders:', error);
+    container.innerHTML = `<p class="text-red-500 text-sm py-4 text-center">เกิดข้อผิดพลาดในการโหลดข้อมูล: ${esc(error.message)}</p>`;
     return;
   }
 
-  container.innerHTML = list.map(o => {
-    const isCancelled = o.status === 'CANCELLED';
+  ALL_ORDERS = data || [];
+  renderOrderStatusTabs();
+  renderOrdersHistoryList();
+}
+
+function renderOrderStatusTabs() {
+  const tabsContainer = document.getElementById('orderStatusTabs');
+  if (!tabsContainer) return;
+
+  const totalAll = ALL_ORDERS.length;
+  const countActive = ALL_ORDERS.filter(o => o.status !== 'CANCELLED').length;
+  const countPending = ALL_ORDERS.filter(o => o.status === 'PENDING').length;
+  const countPaid = ALL_ORDERS.filter(o => o.status === 'PAID' || o.status === 'CONFIRMED').length;
+  const countDelivering = ALL_ORDERS.filter(o => o.status === 'DELIVERING').length;
+  const countCompleted = ALL_ORDERS.filter(o => o.status === 'COMPLETED').length;
+  const countCancelled = ALL_ORDERS.filter(o => o.status === 'CANCELLED').length;
+
+  const tabs = [
+    { id: 'ACTIVE', label: '📋 รายการปกติ (ไม่รวมยกเลิก)', count: countActive },
+    { id: 'PENDING', label: '⏳ รอดำเนินการ', count: countPending },
+    { id: 'PAID', label: '💳 ชำระแล้ว / เตรียมของ', count: countPaid },
+    { id: 'DELIVERING', label: '🛵 กำลังจัดส่ง', count: countDelivering },
+    { id: 'COMPLETED', label: '✅ จัดส่งสำเร็จ', count: countCompleted },
+    { id: 'CANCELLED', label: '❌ ยกเลิกแล้ว', count: countCancelled, isDanger: true },
+    { id: 'ALL', label: '🗂️ ทั้งหมด (รวมที่ยกเลิก)', count: totalAll }
+  ];
+
+  tabsContainer.innerHTML = tabs.map(t => {
+    const isSelected = CURRENT_ORDER_STATUS_TAB === t.id;
     return `
-      <div class="bg-white rounded-2xl p-4 border shadow-sm ${isCancelled ? 'opacity-60 bg-stone-50' : ''}">
-        <div class="flex justify-between items-start gap-2">
+      <button type="button" onclick="selectOrderStatusTab('${t.id}')"
+        class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition cursor-pointer select-none text-xs ${
+          isSelected 
+            ? 'bg-[#171716] text-white border-[#171716] shadow-xs' 
+            : 'bg-white hover:bg-stone-50 text-stone-600 border-stone-200'
+        }">
+        <span>${t.label}</span>
+        <span class="text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+          isSelected 
+            ? 'bg-white/20 text-white' 
+            : (t.isDanger && t.count > 0 ? 'bg-red-100 text-red-700' : 'bg-stone-100 text-stone-600')
+        }">${t.count}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function selectOrderStatusTab(tabId) {
+  CURRENT_ORDER_STATUS_TAB = tabId;
+  renderOrderStatusTabs();
+  renderOrdersHistoryList();
+}
+
+function onOrderSearchChange(val) {
+  ORDER_SEARCH_QUERY = (val || '').trim().toLowerCase();
+  const clearBtn = document.getElementById('orderSearchClearBtn');
+  if (clearBtn) {
+    if (ORDER_SEARCH_QUERY) clearBtn.classList.remove('hidden');
+    else clearBtn.classList.add('hidden');
+  }
+  renderOrdersHistoryList();
+}
+
+function clearOrderSearch() {
+  const inp = document.getElementById('orderSearchInput');
+  if (inp) inp.value = '';
+  ORDER_SEARCH_QUERY = '';
+  const clearBtn = document.getElementById('orderSearchClearBtn');
+  if (clearBtn) clearBtn.classList.add('hidden');
+  renderOrdersHistoryList();
+}
+
+function renderOrdersHistoryList() {
+  const container = document.getElementById('ordersHistoryList');
+  if (!container) return;
+
+  let filtered = ALL_ORDERS;
+
+  // 1. Filter by Status tab
+  if (CURRENT_ORDER_STATUS_TAB === 'ACTIVE') {
+    filtered = filtered.filter(o => o.status !== 'CANCELLED');
+  } else if (CURRENT_ORDER_STATUS_TAB === 'PENDING') {
+    filtered = filtered.filter(o => o.status === 'PENDING');
+  } else if (CURRENT_ORDER_STATUS_TAB === 'PAID') {
+    filtered = filtered.filter(o => o.status === 'PAID' || o.status === 'CONFIRMED');
+  } else if (CURRENT_ORDER_STATUS_TAB === 'DELIVERING') {
+    filtered = filtered.filter(o => o.status === 'DELIVERING');
+  } else if (CURRENT_ORDER_STATUS_TAB === 'COMPLETED') {
+    filtered = filtered.filter(o => o.status === 'COMPLETED');
+  } else if (CURRENT_ORDER_STATUS_TAB === 'CANCELLED') {
+    filtered = filtered.filter(o => o.status === 'CANCELLED');
+  } // 'ALL' shows all
+
+  // 2. Filter by search query
+  if (ORDER_SEARCH_QUERY) {
+    filtered = filtered.filter(o => {
+      const inv = (o.invoice || '').toLowerCase();
+      const note = (o.order_note || '').toLowerCase();
+      const srcDetail = (o.source_detail || '').toLowerCase();
+      const pType = (o.payment_type || '').toLowerCase();
+      const itemsStr = (o.order_items || []).map(i => i.name || i.item_name || '').join(' ').toLowerCase();
+      return inv.includes(ORDER_SEARCH_QUERY) || note.includes(ORDER_SEARCH_QUERY) || srcDetail.includes(ORDER_SEARCH_QUERY) || pType.includes(ORDER_SEARCH_QUERY) || itemsStr.includes(ORDER_SEARCH_QUERY);
+    });
+  }
+
+  if (!filtered.length) {
+    const emptyMessages = {
+      'ACTIVE': 'ไม่มีรายการขายปกติในขณะนี้',
+      'PENDING': 'ไม่มีออเดอร์ที่รอดำเนินการ',
+      'PAID': 'ไม่มีออเดอร์ที่เตรียมของหรือชำระเงินแล้ว',
+      'DELIVERING': 'ไม่มีออเดอร์ที่กำลังจัดส่ง',
+      'COMPLETED': 'ไม่มีออเดอร์ที่จัดส่งสำเร็จในหมวดนี้',
+      'CANCELLED': 'ไม่มีรายการบิลที่ถูกยกเลิก',
+      'ALL': 'ไม่พบรายการออเดอร์'
+    };
+    container.innerHTML = `
+      <div class="bg-white rounded-2xl p-8 border border-dashed border-stone-200 text-center space-y-2">
+        <div class="text-3xl">📋</div>
+        <p class="text-stone-500 font-semibold text-sm">${emptyMessages[CURRENT_ORDER_STATUS_TAB] || 'ไม่พบรายการออเดอร์'}</p>
+        ${ORDER_SEARCH_QUERY ? '<button onclick="clearOrderSearch()" class="text-xs text-[#536D1C] font-bold hover:underline">ล้างคำค้นหา</button>' : ''}
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map(o => {
+    const isCancelled = o.status === 'CANCELLED';
+    const isPending = o.status === 'PENDING';
+    const isPaid = o.status === 'PAID' || o.status === 'CONFIRMED';
+    const isDelivering = o.status === 'DELIVERING';
+    const isCompleted = o.status === 'COMPLETED';
+
+    const statusBadge = {
+      'PENDING': '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">⏳ รอร้านรับออเดอร์</span>',
+      'PAID': '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">💳 ชำระแล้ว / เตรียมของ</span>',
+      'CONFIRMED': '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">✓ ยืนยันแล้ว</span>',
+      'DELIVERING': '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">🛵 กำลังจัดส่ง</span>',
+      'COMPLETED': '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">✅ สำเร็จ</span>',
+      'CANCELLED': '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">❌ ยกเลิกแล้ว</span>'
+    }[o.status] || `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-700">${esc(o.status)}</span>`;
+
+    const dt = new Date(o.timestamp).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+
+    return `
+      <div class="bg-white rounded-2xl p-4 border transition shadow-sm hover:border-stone-300 ${
+        isCancelled ? 'opacity-70 bg-stone-50 border-red-200/60' : (isPending ? 'border-amber-300 ring-2 ring-amber-100' : '')
+      }">
+        <div class="flex flex-col sm:flex-row justify-between sm:items-start gap-2">
           <div>
-            <div class="font-bold text-base text-stone-800">${esc(o.invoice)}</div>
-            <div class="text-xs text-stone-500">
-              ช่องทาง: ${esc(o.payment_type)} · สถานะ: 
-              <span class="font-bold ${isCancelled ? 'text-red-600' : 'text-green-600'}">${esc(o.status)}</span>
-              ${o.source && o.source !== 'POS' ? `· แหล่งที่มา: ${esc(o.source_detail || o.source)}` : ''}
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold font-mono text-base text-stone-800">${esc(o.invoice)}</span>
+              ${statusBadge}
+              <span class="text-xs text-stone-400">🕒 ${dt}</span>
+            </div>
+            <div class="text-xs text-stone-500 mt-1 flex items-center gap-2 flex-wrap">
+              <span>ช่องทาง: ${esc(o.payment_type)}</span>
+              ${o.source ? `<span class="bg-stone-100 text-stone-700 px-1.5 py-0.5 rounded text-[10px] font-semibold">${esc(o.source)}</span>` : ''}
+              ${o.source_detail ? `<span>· แหล่งที่มา: ${esc(o.source_detail)}</span>` : ''}
             </div>
           </div>
-          <div class="text-xl font-bold ${isCancelled ? 'line-through text-stone-400' : 'text-[#536D1C]'}">
-            ${money(o.total)}
+          <div class="text-right sm:text-right">
+            <div class="text-xl font-bold ${isCancelled ? 'line-through text-stone-400' : 'text-[#536D1C]'}">
+              ${money(o.total)}
+            </div>
           </div>
         </div>
 
-        <div class="text-sm mt-3 border-t pt-2 space-y-1">
+        <!-- รายการสินค้า -->
+        <div class="text-sm mt-3 border-t border-stone-100 pt-2 space-y-1">
           ${(o.order_items || []).map(i => `
             <div class="flex justify-between text-xs text-stone-700">
-              <span>${esc(i.name)} × ${i.qty} ${i.options_text ? `<span class="text-stone-400">(${esc(i.options_text)})</span>` : ''}</span>
-              <span class="font-semibold">${money(i.line_total)}</span>
+              <span>${esc(i.name || i.item_name)} × ${i.qty} ${i.options_text ? `<span class="text-stone-400">(${esc(i.options_text)})</span>` : ''}</span>
+              <span class="font-semibold text-stone-900">${money(i.line_total)}</span>
             </div>
           `).join('')}
         </div>
 
+        <!-- ข้อมูลจัดส่ง / โน้ต -->
         ${o.order_note ? `
-          <div class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2">
-            <div class="font-bold flex items-center justify-between mb-1">
+          <div class="text-xs ${isCancelled ? 'text-stone-600 bg-stone-100 border-stone-200' : 'text-amber-900 bg-amber-50 border-amber-200'} border rounded-xl p-2.5 mt-2.5 space-y-1">
+            <div class="font-bold flex items-center justify-between">
               <span>📝 ข้อมูลและที่อยู่จัดส่ง:</span>
-              ${o.order_note.includes('ที่อยู่จัดส่ง:') ? `
-                <button type="button" onclick="copyOrderShipping('${escAttr(o.order_note)}')" class="text-[11px] bg-amber-200 hover:bg-amber-300 text-amber-900 font-bold px-2 py-0.5 rounded-md cursor-pointer transition">
+              ${o.order_note.includes('ที่อยู่') || o.order_note.includes('ผู้รับ') ? `
+                <button type="button" onclick="copyOrderShipping('${escAttr(o.order_note)}')" class="text-[11px] bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5 rounded-md cursor-pointer transition">
                   📋 คัดลอกที่อยู่
                 </button>
               ` : ''}
             </div>
-            <div class="whitespace-pre-wrap leading-relaxed">${esc(o.order_note)}</div>
+            <div class="whitespace-pre-wrap leading-relaxed">${formatOrderNote(o.order_note)}</div>
           </div>
         ` : ''}
 
-        ${!isCancelled ? `
-          <div class="mt-3 text-right border-t pt-2">
-            <button onclick="cancelBill('${escAttr(o.invoice)}')" class="text-xs text-red-600 hover:text-red-800 font-semibold underline">
-              ✕ ยกเลิกบิลนี้
-            </button>
+        <!-- แถบปุ่มจัดการสถานะออเดอร์ (Action Buttons) -->
+        <div class="mt-3 border-t border-stone-100 pt-2 flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${isPending ? `
+              <button onclick="updateOrderStatus('${escAttr(o.invoice)}', 'PAID')" 
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                <span>✓</span><span>รับออเดอร์ (ชำระแล้ว)</span>
+              </button>
+            ` : ''}
+
+            ${isPaid ? `
+              <button onclick="updateOrderStatus('${escAttr(o.invoice)}', 'DELIVERING')" 
+                class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                <span>🛵</span><span>เริ่มจัดส่ง</span>
+              </button>
+              <button onclick="updateOrderStatus('${escAttr(o.invoice)}', 'COMPLETED')" 
+                class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                <span>✅</span><span>จัดส่งสำเร็จ</span>
+              </button>
+            ` : ''}
+
+            ${isDelivering ? `
+              <button onclick="updateOrderStatus('${escAttr(o.invoice)}', 'COMPLETED')" 
+                class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer flex items-center gap-1 shadow-2xs">
+                <span>✅</span><span>ลูกค้าได้รับสินค้าแล้ว (สำเร็จ)</span>
+              </button>
+            ` : ''}
+
+            ${isCompleted ? `
+              <span class="text-emerald-700 font-bold text-xs flex items-center gap-1">
+                <span>✓</span><span>ออเดอร์เสร็จสมบูรณ์เรียบร้อย</span>
+              </span>
+            ` : ''}
+
+            ${isCancelled ? `
+              <button onclick="restoreBill('${escAttr(o.invoice)}')" 
+                class="bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 font-semibold px-2.5 py-1 rounded-xl text-xs transition cursor-pointer">
+                ↩ กู้คืนบิลกลับมา
+              </button>
+            ` : ''}
           </div>
-        ` : ''}
+
+          <div>
+            ${!isCancelled ? `
+              <button onclick="cancelBill('${escAttr(o.invoice)}')" class="text-xs text-red-600 hover:text-red-800 font-semibold hover:underline cursor-pointer">
+                ✕ ยกเลิกบิลนี้
+              </button>
+            ` : `
+              <span class="text-xs text-red-500 font-semibold">บิลนี้ถูกยกเลิกแล้ว</span>
+            `}
+          </div>
+        </div>
       </div>
     `;
   }).join('');
+}
+
+function formatOrderNote(note) {
+  if (!note) return '';
+  const escaped = esc(note);
+  return escaped.replace(/(https:\/\/maps\.google\.com\S+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-bold">📍 เปิดดูพิกัดบน Google Maps</a>');
+}
+
+async function updateOrderStatus(invoice, newStatus) {
+  const statusLabels = {
+    'PENDING': 'รอดำเนินการ',
+    'PAID': 'ชำระแล้ว / เตรียมของ',
+    'CONFIRMED': 'ยืนยันออเดอร์',
+    'DELIVERING': 'กำลังจัดส่ง 🛵',
+    'COMPLETED': 'จัดส่งสำเร็จ ✅',
+    'CANCELLED': 'ยกเลิกบิล ❌'
+  };
+  const label = statusLabels[newStatus] || newStatus;
+  if (!confirm(`ต้องการเปลี่ยนสถานะออเดอร์ ${invoice} เป็น "${label}" หรือไม่?`)) return;
+
+  try {
+    const { error } = await db.from('orders').update({ status: newStatus }).eq('invoice', invoice);
+    if (error) throw error;
+    await loadOrdersHistory();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + (e.message || e));
+  }
+}
+
+async function restoreBill(invoice) {
+  if (!confirm(`ต้องการกู้คืนบิล ${invoice} กลับมาเป็นสถานะ "ชำระแล้ว (PAID)" หรือไม่?`)) return;
+  try {
+    const { error } = await db.from('orders').update({ status: 'PAID' }).eq('invoice', invoice);
+    if (error) throw error;
+    alert('กู้คืนบิลเรียบร้อยแล้ว');
+    await loadOrdersHistory();
+  } catch (e) {
+    alert('เกิดข้อผิดพลาด: ' + (e.message || e));
+  }
 }
 
 function copyOrderShipping(text) {
