@@ -334,13 +334,9 @@
             <!-- Action Buttons -->
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="getCurrentGpsLocation()" id="btnGetGps"
-                class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer">
+                class="text-xs bg-red-600 hover:bg-red-700 text-white font-bold px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer active:scale-95">
                 <span id="gpsBtnIcon">📍</span>
                 <span id="gpsBtnText">ปักหมุด GPS</span>
-              </button>
-              <button type="button" onclick="toggleMapPicker()" id="btnToggleMap"
-                class="text-xs bg-white hover:bg-stone-100 text-stone-700 font-semibold px-2.5 py-1.5 rounded-xl border border-stone-200 shadow-2xs transition cursor-pointer">
-                🗺️ แผนที่
               </button>
             </div>
           </div>
@@ -358,10 +354,15 @@
 
           <!-- Expandable Leaflet Map Container -->
           <div id="mapPickerWrapper" class="hidden border border-stone-200 rounded-2xl overflow-hidden shadow-inner bg-white">
-            <div id="leafletMapContainer" class="w-full h-48 bg-stone-100 z-10"></div>
+            <div id="leafletMapContainer" class="w-full h-52 bg-stone-100 z-10"></div>
             <div class="bg-stone-50 p-2 text-[11px] text-stone-600 flex items-center justify-between border-t border-stone-200">
-              <span>💡 แตะบนแผนที่หรือลากหมุดเพื่อระบุตำแหน่งที่แน่นอน</span>
-              <button type="button" onclick="toggleMapPicker()" class="text-stone-400 hover:text-stone-700 text-xs font-bold cursor-pointer">ปิดแผนที่ ✕</button>
+              <span class="flex items-center gap-1 text-stone-700 font-medium">
+                <span>📍</span>
+                <span>ลากหมุดหรือแตะบนแผนที่เพื่อยืนยันจุด</span>
+              </span>
+              <button type="button" onclick="confirmMapPosition()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded-xl text-xs cursor-pointer shadow-xs transition active:scale-95">
+                ยืนยันจุดนี้ ✓
+              </button>
             </div>
           </div>
 
@@ -1468,16 +1469,19 @@ function previewSlip(input) {
    GPS LOCATION & INTERACTIVE MAP (LEAFLET / OPENSTREETMAP)
 ======================================================== */
 function getCurrentGpsLocation() {
-  if (!navigator.geolocation) {
-    alert("อุปกรณ์หรือเบราว์เซอร์ของคุณไม่รองรับการดึงพิกัด GPS");
-    return;
-  }
-
   const btnText = document.getElementById('gpsBtnText');
   const btnIcon = document.getElementById('gpsBtnIcon');
 
   if (btnText) btnText.textContent = "กำลังค้นหา...";
   if (btnIcon) { btnIcon.className = "inline-block animate-spin"; btnIcon.textContent = "⏳"; }
+
+  if (!navigator.geolocation) {
+    alert("เบราว์เซอร์ไม่รองรับ GPS ระบบเปิดแผนที่ให้เลือกจุดส่งแทนนะคะ");
+    if (btnText) btnText.textContent = "ปักหมุดแล้ว ✓";
+    if (btnIcon) { btnIcon.className = ""; btnIcon.textContent = "📍"; }
+    openMapPicker();
+    return;
+  }
 
   navigator.geolocation.getCurrentPosition(
     position => {
@@ -1487,16 +1491,44 @@ function getCurrentGpsLocation() {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
       setGpsCoordinates(lat, lng, true);
-      showToast("ปักหมุดพิกัด GPS สำเร็จ");
+      openMapPicker();
+      showToast("ดึงพิกัดสำเร็จ สามารถขยับหมุดบนแผนที่เพื่อยืนยันจุดได้ค่ะ");
     },
     error => {
-      if (btnText) btnText.textContent = "ปักหมุด GPS";
+      if (btnText) btnText.textContent = "ปักหมุดแล้ว ✓";
       if (btnIcon) { btnIcon.className = ""; btnIcon.textContent = "📍"; }
       console.warn("GPS Location Error:", error);
-      alert("ไม่สามารถดึงตำแหน่ง GPS ได้: กรุณาอนุญาตการเข้าถึงตำแหน่ง (Location Permission) ในเบราว์เซอร์ของคุณ หรือแตะที่ '🗺️ แผนที่' เพื่อปักหมุดด้วยตัวเองได้ค่ะ");
+      const defaultLat = CURRENT_GPS ? CURRENT_GPS.lat : 13.7563;
+      const defaultLng = CURRENT_GPS ? CURRENT_GPS.lng : 100.5018;
+      setGpsCoordinates(defaultLat, defaultLng, true);
+      openMapPicker();
+      showToast("กรุณาขยับหมุดบนแผนที่เพื่อระบุจุดส่งได้เลยค่ะ");
     },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
+}
+
+function openMapPicker() {
+  const wrapper = document.getElementById('mapPickerWrapper');
+  if (!wrapper) return;
+  wrapper.classList.remove('hidden');
+  initLeafletMap();
+}
+
+function confirmMapPosition() {
+  const wrapper = document.getElementById('mapPickerWrapper');
+  if (wrapper) wrapper.classList.add('hidden');
+  showToast("ยืนยันจุดจัดส่งเรียบร้อยแล้วค่ะ ✓");
+}
+
+function toggleMapPicker() {
+  const wrapper = document.getElementById('mapPickerWrapper');
+  if (!wrapper) return;
+  if (wrapper.classList.contains('hidden')) {
+    openMapPicker();
+  } else {
+    confirmMapPosition();
+  }
 }
 
 function setGpsCoordinates(lat, lng, autoFillAddress = false) {
@@ -1549,17 +1581,6 @@ function setGpsCoordinates(lat, lng, autoFillAddress = false) {
   }
 
   updateMapMarker(lat, lng);
-}
-
-function toggleMapPicker() {
-  const wrapper = document.getElementById('mapPickerWrapper');
-  if (!wrapper) return;
-  if (wrapper.classList.contains('hidden')) {
-    wrapper.classList.remove('hidden');
-    initLeafletMap();
-  } else {
-    wrapper.classList.add('hidden');
-  }
 }
 
 function initLeafletMap() {
