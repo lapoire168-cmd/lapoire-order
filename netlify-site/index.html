@@ -183,18 +183,8 @@
     </button>
   </div>
 
-  <!-- SEARCH & FILTER BAR -->
+  <!-- CATEGORY FILTER BAR -->
   <div class="sticky top-14 z-30 bg-[#F8F9FA]/95 backdrop-blur-md pt-2 pb-2.5">
-    <!-- Search Input -->
-    <div class="relative mb-2.5">
-      <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-stone-400 text-sm">🔍</span>
-      <input type="text" id="searchInput" oninput="onSearchChange(this.value)" placeholder="ค้นหาเมนู หรือ ขนมที่ต้องการ..."
-        class="w-full bg-white border border-stone-200 rounded-2xl pl-10 pr-10 py-2.5 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-red-400 shadow-xs transition">
-      <button type="button" id="searchClearBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 text-sm cursor-pointer">
-        ✕
-      </button>
-    </div>
-
     <!-- Category Pills Scrollable (Active Red Pill สไตล์เดียวกับรูป) -->
     <div id="categoryPills" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
       <button class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap bg-stone-200 text-stone-500 animate-pulse">กำลังโหลดหมวดหมู่...</button>
@@ -1025,15 +1015,19 @@ function selectCategory(cat) {
 function onSearchChange(val) {
   SEARCH_QUERY = (val || '').trim();
   const clearBtn = document.getElementById('searchClearBtn');
-  if (SEARCH_QUERY) clearBtn.classList.remove('hidden');
-  else clearBtn.classList.add('hidden');
+  if (clearBtn) {
+    if (SEARCH_QUERY) clearBtn.classList.remove('hidden');
+    else clearBtn.classList.add('hidden');
+  }
   renderProducts();
 }
 
 function clearSearch() {
-  document.getElementById('searchInput').value = '';
+  const input = document.getElementById('searchInput');
+  if (input) input.value = '';
   SEARCH_QUERY = '';
-  document.getElementById('searchClearBtn').classList.add('hidden');
+  const clearBtn = document.getElementById('searchClearBtn');
+  if (clearBtn) clearBtn.classList.add('hidden');
   renderProducts();
 }
 
