@@ -112,79 +112,151 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
-<!-- หน้าต่างชำระเงิน -->
-<div id="payModal" class="fixed inset-0 z-50 hidden bg-black/50 p-3 items-center justify-center">
-  <div class="bg-white rounded-2xl p-4 w-full max-w-md max-h-[92vh] overflow-y-auto">
-    <div class="flex justify-between mb-3">
-      <h3 class="font-bold text-lg">ชำระเงิน</h3>
-      <button data-close="payModal" class="text-stone-400 hover:text-stone-700 text-xl">✕</button>
-    </div>
+<!-- Modal: สรุปคำสั่งซื้อ (Order Summary / ใบเสร็จ) -->
+<div id="orderSummaryModal" class="fixed inset-0 z-50 hidden bg-black/60 p-3 sm:p-4 items-center justify-center backdrop-blur-xs">
+  <div class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl relative">
+    <button data-close="orderSummaryModal" class="absolute top-5 right-5 text-stone-400 hover:text-stone-700 text-2xl font-light cursor-pointer">✕</button>
 
-    <div class="text-center mb-3">
-      <div class="text-stone-500 text-sm">ยอดรวมที่ต้องชำระ</div>
-      <div class="text-3xl font-bold text-[#536D1C]" id="payTotal">฿0.00</div>
-    </div>
+    <div class="text-[11px] font-bold tracking-widest text-stone-400 uppercase mb-1">ORDER SUMMARY</div>
+    <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900 mb-6">สรุปคำสั่งซื้อ</h2>
 
-    <label class="text-sm font-semibold">ช่องทางขาย</label>
-    <select id="salesSource" class="w-full border rounded-xl p-2.5 mb-2 bg-white">
-      <option value="POS">หน้าร้าน (POS)</option>
-      <option value="DELIVERY_APP">แอปเดลิเวอรี่</option>
-      <option value="WEBSITE">สั่งผ่านเว็บ/แชท</option>
-    </select>
-
-    <div id="sourceDetailBox" class="hidden mb-2">
-      <label class="text-sm font-semibold">แพลตฟอร์มเดลิเวอรี่</label>
-      <select id="sourceDetail" class="w-full border rounded-xl p-2.5 mb-2 bg-white">
-        <option value="">-- เลือกแพลตฟอร์ม --</option>
-        <option value="LINE MAN">LINE MAN</option>
-        <option value="GRAB">Grab</option>
-        <option value="SHOPEEFOOD">ShopeeFood</option>
-      </select>
-      <label class="text-sm">เลขออเดอร์จากแอป (ถ้ามี)</label>
-      <input id="externalOrderID" class="w-full border rounded-xl p-2" placeholder="เช่น LM-12345">
-    </div>
-
-    <div id="paymentMethodBox" class="mb-3">
-      <label class="text-sm font-semibold">วิธีชำระเงิน</label>
-      <div class="grid grid-cols-2 gap-2 mt-1">
-        <button type="button" data-pay="QR" class="paytype bg-[#A8C64A] rounded-xl py-3 font-semibold">QR PromptPay</button>
-        <button type="button" data-pay="CASH" class="paytype border rounded-xl py-3">เงินสด</button>
+    <!-- ข้อมูลผู้สั่งซื้อและช่องทางรับสินค้า -->
+    <div class="space-y-3.5 text-sm">
+      <div class="flex items-center justify-between">
+        <span class="text-stone-500 font-medium">ชื่อผู้สั่งซื้อ</span>
+        <input id="summaryCustName" class="text-right font-bold text-stone-900 border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[200px]" value="ลูกค้าทั่วไป" placeholder="ชื่อผู้สั่งซื้อ">
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-stone-500 font-medium">เบอร์โทรศัพท์</span>
+        <input id="summaryCustPhone" class="text-right font-bold text-stone-900 border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none px-1 py-0.5 max-w-[200px]" value="0888888888" placeholder="เบอร์โทรศัพท์">
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-stone-500 font-medium">วิธีรับสินค้า</span>
+        <select id="summaryPickupMethod" class="text-right font-bold text-stone-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
+          <option value="รับหน้าร้าน">รับหน้าร้าน</option>
+          <option value="ทานที่ร้าน">ทานที่ร้าน</option>
+          <option value="เดลิเวอรี่">เดลิเวอรี่</option>
+          <option value="จัดส่งพัสดุ">จัดส่งพัสดุ</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-stone-500 font-medium">วิธีชำระเงิน</span>
+        <select id="summaryPayMethod" class="text-right font-bold text-[#536D1C] bg-transparent border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
+          <option value="QR">โอนเงินสแกน QR (ออนไลน์)</option>
+          <option value="CASH">เงินสด (Cash)</option>
+          <option value="PLATFORM">ชำระผ่านแอปเดลิเวอรี่</option>
+        </select>
+      </div>
+      <div id="summaryDeliveryPlatformBox" class="hidden flex items-center justify-between">
+        <span class="text-stone-500 font-medium">แอปเดลิเวอรี่</span>
+        <select id="summaryDeliveryPlatform" class="text-right font-bold text-stone-900 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-stone-800 focus:outline-none py-0.5 cursor-pointer">
+          <option value="LINE MAN">LINE MAN</option>
+          <option value="GRAB">Grab</option>
+          <option value="SHOPEEFOOD">ShopeeFood</option>
+        </select>
       </div>
     </div>
 
-    <div id="platformPaidBox" class="hidden bg-stone-100 rounded-xl p-3 text-sm text-stone-700 mb-3 text-center">
-      ชำระเงินผ่านแพลตฟอร์มแล้ว (บันทึกยอดขายตามยอดคำสั่งซื้อ)
+    <!-- เส้นคั่น -->
+    <hr class="my-5 border-stone-200">
+
+    <!-- รายการสินค้าในบิล -->
+    <div id="summaryItemsList" class="space-y-3 text-sm">
+      <!-- แสดงชื่อขนม + ตัวเลือก + จำนวน และราคา -->
     </div>
 
-    <div id="qrPayBox" class="text-center hidden mb-3">
-      <img id="payQr" class="max-h-56 max-w-full mx-auto object-contain border rounded-xl p-2" alt="QR PromptPay">
-      <p class="font-bold text-xl mt-2" id="qrAmount"></p>
-      <p class="text-xs text-stone-500">
-        ให้ลูกค้าสแกนและกรอกยอดเงิน จากนั้นตรวจสอบยอดเงินจริงในแอปธนาคารก่อนยืนยัน
+    <!-- เส้นคั่น -->
+    <hr class="my-5 border-stone-200">
+
+    <!-- สรุปยอดเงิน -->
+    <div class="space-y-2 text-sm">
+      <div class="flex justify-between items-center text-stone-600">
+        <span>ยอดรวมสินค้า</span>
+        <span id="summarySubtotal" class="font-bold text-stone-900">0 บาท</span>
+      </div>
+      <div class="flex justify-between items-center text-stone-600">
+        <span>ค่าจัดส่ง</span>
+        <span id="summaryShipping" class="font-bold text-stone-900">0 บาท</span>
+      </div>
+      <div class="flex justify-between items-center pt-2 text-base sm:text-lg">
+        <span class="font-bold text-stone-900">ยอดรวมสุทธิ</span>
+        <span id="summaryGrandTotal" class="font-black text-stone-900 text-lg sm:text-xl">0 บาท</span>
+      </div>
+    </div>
+
+    <p class="text-xs text-stone-400 mt-4 leading-relaxed">
+      ยังไม่รวมส่วนลดโปรโมชั่นและค่าจัดส่ง
+    </p>
+
+    <!-- ช่องคำนวณเงินสด (แสดงเฉพาะเมื่อเลือกเงินสด) -->
+    <div id="summaryCashBox" class="hidden mt-4 bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2">
+      <div class="flex justify-between items-center">
+        <label class="text-xs font-semibold text-stone-600">รับเงินมา (บาท):</label>
+        <input id="summaryCashInput" type="number" step="1" inputmode="decimal" class="w-36 border rounded-xl p-1.5 text-right font-bold text-base bg-white" placeholder="0">
+      </div>
+      <div class="flex justify-between items-center text-xs">
+        <span id="summaryChangeLabel" class="text-stone-500 font-medium">เงินทอน:</span>
+        <span id="summaryChangeVal" class="font-bold text-green-700">0 บาท</span>
+      </div>
+    </div>
+
+    <p class="text-xs text-stone-400 mt-5 mb-3 leading-relaxed">
+      โปรดตรวจสอบข้อมูลก่อนดำเนินการสั่งซื้อ
+    </p>
+
+    <button id="btnConfirmOrder" class="w-full bg-[#1e232f] hover:bg-stone-900 text-white font-bold py-3.5 rounded-xl text-base shadow-md transition cursor-pointer active:scale-[0.99]">
+      ยืนยันสั่งซื้อ
+    </button>
+  </div>
+</div>
+
+<!-- Modal: หน้าชำระเงินออนไลน์ (QR PromptPay & คัดลอกเลขออเดอร์) -->
+<div id="onlinePayModal" class="fixed inset-0 z-50 hidden bg-black/60 p-3 sm:p-4 items-center justify-center backdrop-blur-xs">
+  <div class="w-full max-w-md max-h-[95vh] overflow-y-auto">
+    <!-- ป้ายแจ้งเตือนด้านบน -->
+    <div class="text-center text-xs sm:text-sm font-semibold text-stone-700 mb-3 bg-white/95 backdrop-blur-sm px-4 py-2.5 rounded-2xl shadow-sm border border-stone-200" id="onlineSuccessBanner">
+      บันทึกคำสั่งซื้อสำเร็จ เลขออเดอร์: <span id="onlineBannerInvoice" class="font-bold text-stone-900"></span> ยอดรวม <span id="onlineBannerTotal" class="font-bold text-green-700"></span> บาท
+    </div>
+
+    <!-- การ์ดชำระเงิน Lapoire -->
+    <div class="bg-[#fafaf8] rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200 text-center relative">
+      <h3 class="text-xl sm:text-2xl font-black text-stone-900">ชำระเงิน Lapoire</h3>
+      <p class="text-xs sm:text-sm text-stone-500 mt-1 font-medium">
+        เลขออเดอร์: <span id="onlineCardInvoice" class="font-bold text-stone-800"></span>
       </p>
-    </div>
 
-    <div id="cashBox" class="hidden">
-      <label class="text-sm">รับเงินมา</label>
-      <input id="cashReceived" type="number" inputmode="decimal" class="w-full border rounded-xl p-3 text-xl mb-2" placeholder="0">
-      <button id="cashExact" type="button" class="w-full bg-[#A8C64A] rounded-xl py-2 mb-2 font-semibold">รับเงินพอดี</button>
-      <div class="grid grid-cols-3 gap-2 mb-3">
-        <button type="button" data-cash-quick="20" class="border rounded-lg py-2">฿20</button>
-        <button type="button" data-cash-quick="50" class="border rounded-lg py-2">฿50</button>
-        <button type="button" data-cash-quick="100" class="border rounded-lg py-2">฿100</button>
-        <button type="button" data-cash-quick="500" class="border rounded-lg py-2">฿500</button>
-        <button type="button" data-cash-quick="1000" class="border rounded-lg py-2">฿1,000</button>
+      <div class="text-lg sm:text-xl font-black text-stone-900 mt-2 mb-4">
+        ยอดที่ต้องชำระ <span id="onlineCardTotal" class="text-stone-900"></span> บาท
       </div>
-      <div class="flex justify-between mb-1">
-        <span id="cashDifferenceLabel">เงินทอน</span><b id="change">฿0.00</b>
+
+      <!-- รูปภาพ QR Code TrueMoney / PromptPay -->
+      <div class="bg-white rounded-2xl p-2 shadow-sm border border-stone-200 max-w-[290px] sm:max-w-[320px] mx-auto mb-4 overflow-hidden">
+        <img id="onlineQrImage" src="images/payment-qr.jpg" alt="TrueMoney PromptPay QR Lapoire" class="w-full rounded-xl object-contain block mx-auto">
       </div>
-      <p id="cashShortage" class="hidden text-sm text-red-600 font-semibold mb-3"></p>
+
+      <p class="text-xs font-medium text-stone-700 mb-4 px-2 leading-relaxed">
+        สแกน QR เพื่อชำระเงิน จากนั้นคัดลอกเลขออเดอร์และส่งสลิปให้ร้านทาง LINE OA
+      </p>
+
+      <!-- ปุ่มคัดลอกเลขออเดอร์ และ ส่งสลิป -->
+      <div class="space-y-2.5 mb-3">
+        <button id="btnCopyOrderId" type="button" class="w-full bg-[#d5d5d0] hover:bg-[#c8c8c2] text-stone-800 font-bold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-xs active:scale-[0.99] flex items-center justify-center gap-1.5">
+          <span id="copyBtnIcon">📋</span> <span id="copyBtnText">คัดลอกเลขออเดอร์</span>
+        </button>
+
+        <button id="btnOpenLine" type="button" class="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-xs flex items-center justify-center gap-2">
+          <span>💬</span> <span>ส่งสลิปให้ร้านทาง LINE OA</span>
+        </button>
+      </div>
+
+      <p class="text-[11px] text-stone-500 leading-normal mb-5 px-1">
+        หลังโอนเงิน กรุณาส่งภาพสลิปพร้อมเลขออเดอร์ที่คัดลอกไว้ให้ร้านทาง LINE
+      </p>
+
+      <button id="btnCloseOnlinePay" type="button" class="w-full bg-[#1e232f] hover:bg-stone-900 text-white font-bold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-md">
+        เสร็จสิ้น / สั่งซื้อรายการใหม่
+      </button>
     </div>
-
-    <label class="text-sm">หมายเหตุบิล</label>
-    <input id="orderNote" class="w-full border rounded-xl p-2 mb-3" placeholder="ถ้ามี">
-
-    <button id="confirmPay" class="w-full bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl py-3 font-bold transition">ยืนยันรับชำระเงิน</button>
   </div>
 </div>
 
@@ -252,18 +324,10 @@ async function callServer(fn,...args){
     (resSet.data || []).forEach(r => settings[r.key] = r.value);
 
     const today = new Date().toISOString().slice(0,10).replace(/-/g,'');
-    const { data: todayOrders } = await db.from('orders')
-      .select('invoice')
-      .gte('timestamp', new Date(new Date().setHours(0,0,0,0)).toISOString());
-
-    let maxNum = 0;
-    (todayOrders || []).forEach(o => {
-      const m = String(o.invoice || '').match(/^(\d{8})-(\d{4,})$/);
-      if(m && m[1] === today){
-        maxNum = Math.max(maxNum, Number(m[2]));
-      }
-    });
-    const nextInvoice = `${today}-${String(maxNum + 1).padStart(4,'0')}`;
+    const now = new Date();
+    const timeStr = String(now.getHours()).padStart(2,'0') + String(now.getMinutes()).padStart(2,'0') + String(now.getSeconds()).padStart(2,'0');
+    const randHex = Math.floor(Math.random() * 0x10000).toString(16).toUpperCase().padStart(4, '0');
+    const nextInvoice = `LAP${today}${timeStr}${randHex}`;
 
     return {
       menu: (resMenu.data || []).map(r => ({
@@ -773,159 +837,191 @@ function closeModal(id){
   e.classList.remove('flex');
 }
 
-document.getElementById('checkout').onclick=()=>{
-  if(!CART.length)return alert('กรุณาเลือกสินค้าก่อน');
+document.getElementById('checkout').onclick = () => {
+  if (!CART.length) return alert('กรุณาเลือกสินค้าก่อน');
 
-  document.getElementById('payTotal').textContent=money(cartTotal());
-  document.getElementById('qrAmount').textContent='ยอดชำระ '+money(cartTotal());
+  const total = cartTotal();
+  const subtotalFormatted = Math.round(total).toLocaleString() + ' บาท';
 
-  paymentType='QR';
-  if(currentChannel === 'DELIVERY'){
-    document.getElementById('salesSource').value = 'DELIVERY_APP';
-  } else if(currentChannel === 'WEBSITE'){
-    document.getElementById('salesSource').value = 'WEBSITE';
+  document.getElementById('summarySubtotal').textContent = subtotalFormatted;
+  document.getElementById('summaryShipping').textContent = '0 บาท';
+  document.getElementById('summaryGrandTotal').textContent = subtotalFormatted;
+
+  if (currentChannel === 'DELIVERY') {
+    document.getElementById('summaryPickupMethod').value = 'เดลิเวอรี่';
+    document.getElementById('summaryPayMethod').value = 'PLATFORM';
+    document.getElementById('summaryDeliveryPlatformBox').classList.remove('hidden');
+  } else if (currentChannel === 'WEBSITE') {
+    document.getElementById('summaryPickupMethod').value = 'จัดส่งพัสดุ';
+    document.getElementById('summaryPayMethod').value = 'QR';
+    document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
   } else {
-    document.getElementById('salesSource').value = 'POS';
+    document.getElementById('summaryPickupMethod').value = 'รับหน้าร้าน';
+    document.getElementById('summaryPayMethod').value = 'QR';
+    document.getElementById('summaryDeliveryPlatformBox').classList.add('hidden');
   }
-  document.getElementById('salesSource').onchange();
 
-  document.querySelectorAll('[data-pay]').forEach(b=>{
-    b.className='paytype border rounded-xl py-3';
-  });
-  document.querySelector('[data-pay="QR"]').className=
-    'paytype bg-[#A8C64A] rounded-xl py-3 font-semibold';
+  const listContainer = document.getElementById('summaryItemsList');
+  listContainer.innerHTML = CART.map(it => {
+    const itemTotal = (Number(it.price) + (it.optionsExtra || 0)) * it.qty;
+    const optText = (it.options || []).map(o => o.name).join(', ');
+    return `
+      <div class="flex justify-between items-start text-stone-800 py-1">
+        <div class="pr-3 leading-snug">
+          <span class="font-medium text-stone-900">${esc(it.name)}</span>
+          ${optText ? `<span class="text-xs text-stone-500 block">(${esc(optText)})</span>` : ''}
+          <span class="text-stone-500 font-semibold text-xs"> × ${it.qty}</span>
+        </div>
+        <div class="font-bold text-stone-900 whitespace-nowrap text-sm">
+          ${Math.round(itemTotal).toLocaleString()} บาท
+        </div>
+      </div>
+    `;
+  }).join('');
 
-  document.getElementById('cashBox').classList.add('hidden');
-  document.getElementById('qrPayBox').classList.remove('hidden');
-
-  document.getElementById('payQr').src=BOOT?.settings?.QRImage||'';
-  document.getElementById('payQr').classList.toggle(
-    'hidden',
-    !BOOT?.settings?.QRImage
-  );
-
-  document.getElementById('cashReceived').value='';
-  openModal('payModal');
+  onSummaryPayMethodChange();
+  openModal('orderSummaryModal');
 };
 
-document.getElementById('salesSource').onchange=()=>{
-  const source=document.getElementById('salesSource').value;
-  const isApp=source==='DELIVERY_APP';
-  document.getElementById('sourceDetailBox').classList.toggle('hidden',!isApp);
-  document.getElementById('paymentMethodBox').classList.toggle('hidden',isApp);
-  document.getElementById('platformPaidBox').classList.toggle('hidden',!isApp);
-  if(isApp){
-    paymentType='PLATFORM';
-    document.getElementById('cashBox').classList.add('hidden');
-    document.getElementById('qrPayBox').classList.add('hidden');
-  }else{
-    paymentType='QR';
-    document.querySelectorAll('[data-pay]').forEach(x=>x.className='paytype border rounded-xl py-3');
-    document.querySelector('[data-pay="QR"]').className='paytype bg-[#A8C64A] rounded-xl py-3 font-semibold';
-    document.getElementById('qrPayBox').classList.remove('hidden');
-    document.getElementById('cashBox').classList.add('hidden');
-  }
-};
+document.getElementById('summaryPayMethod').onchange = onSummaryPayMethodChange;
 
-document.querySelectorAll('[data-pay]').forEach(b=>{
-  b.onclick=()=>{
-    paymentType=b.dataset.pay;
-    document.querySelectorAll('[data-pay]').forEach(x=>x.className='paytype border rounded-xl py-3');
-    b.className='paytype bg-[#A8C64A] rounded-xl py-3 font-semibold';
-    document.getElementById('cashBox').classList.toggle('hidden',paymentType!=='CASH');
-    document.getElementById('qrPayBox').classList.toggle('hidden',paymentType!=='QR');
-  };
-});
+function onSummaryPayMethodChange() {
+  const method = document.getElementById('summaryPayMethod').value;
+  const isCash = method === 'CASH';
+  const isPlatform = method === 'PLATFORM';
+  
+  document.getElementById('summaryCashBox').classList.toggle('hidden', !isCash);
+  document.getElementById('summaryDeliveryPlatformBox').classList.toggle('hidden', !isPlatform);
 
-function updateCashDifference_(){
-  const cash=Number(document.getElementById('cashReceived').value)||0;
-  const total=cartTotal();
-  const difference=cash-total;
-  const label=document.getElementById('cashDifferenceLabel');
-  const amount=document.getElementById('change');
-  const shortage=document.getElementById('cashShortage');
-
-  if(cash<total){
-    const missing=total-cash;
-    label.textContent='เงินที่ยังขาด';
-    amount.textContent=money(missing);
-    amount.classList.add('text-red-600');
-    shortage.textContent='ได้รับเงินไม่ครบ ขาดอีก '+money(missing);
-    shortage.classList.remove('hidden');
-  }else{
-    label.textContent='เงินทอน';
-    amount.textContent=money(difference);
-    amount.classList.remove('text-red-600');
-    shortage.textContent='';
-    shortage.classList.add('hidden');
+  if (isCash) {
+    updateSummaryCashChange();
   }
 }
 
-function setCashReceived_(amount){
-  const input=document.getElementById('cashReceived');
-  input.value=String(Math.max(0,Number(amount)||0));
-  updateCashDifference_();
+function updateSummaryCashChange() {
+  const cash = Number(document.getElementById('summaryCashInput').value) || 0;
+  const total = cartTotal();
+  const diff = cash - total;
+  const label = document.getElementById('summaryChangeLabel');
+  const val = document.getElementById('summaryChangeVal');
+
+  if (cash < total) {
+    label.textContent = 'ยังขาดอีก:';
+    val.textContent = Math.round(total - cash).toLocaleString() + ' บาท';
+    val.className = 'font-bold text-red-600';
+  } else {
+    label.textContent = 'เงินทอน:';
+    val.textContent = Math.round(diff).toLocaleString() + ' บาท';
+    val.className = 'font-bold text-green-700';
+  }
 }
 
-document.getElementById('cashExact').onclick=()=>{
-  setCashReceived_(cartTotal());
-};
+document.getElementById('summaryCashInput').oninput = updateSummaryCashChange;
 
-document.querySelectorAll('[data-cash-quick]').forEach(button=>{
-  button.onclick=()=>setCashReceived_(Number(button.dataset.cashQuick));
-});
+document.getElementById('btnConfirmOrder').onclick = async () => {
+  const total = cartTotal();
+  const custName = document.getElementById('summaryCustName').value.trim() || 'ลูกค้าทั่วไป';
+  const custPhone = document.getElementById('summaryCustPhone').value.trim() || '';
+  const pickupMethod = document.getElementById('summaryPickupMethod').value;
+  const payMethod = document.getElementById('summaryPayMethod').value;
+  const platform = document.getElementById('summaryDeliveryPlatform').value;
 
-document.getElementById('cashReceived').oninput=updateCashDifference_;
+  let cashReceived = 0;
+  let changeAmount = 0;
 
-document.getElementById('confirmPay').onclick=async()=>{
-  let total=cartTotal();
-  let cash=Number(document.getElementById('cashReceived').value)||0;
-
-  if(paymentType==='CASH'&&cash<total){
-    return alert('ได้รับเงินไม่ครบ\nยอดที่ต้องชำระ: '+money(total)+'\nรับมา: '+money(cash)+'\nยังขาดอีก: '+money(total-cash));
+  if (payMethod === 'CASH') {
+    cashReceived = Number(document.getElementById('summaryCashInput').value) || 0;
+    if (cashReceived < total) {
+      return alert('ได้รับเงินไม่ครบ\nยอดที่ต้องชำระ: ' + Math.round(total).toLocaleString() + ' บาท\nรับมา: ' + Math.round(cashReceived).toLocaleString() + ' บาท\nยังขาดอีก: ' + Math.round(total - cashReceived).toLocaleString() + ' บาท');
+    }
+    changeAmount = cashReceived - total;
   }
 
-  if(document.getElementById('salesSource').value==='DELIVERY_APP'&&!document.getElementById('sourceDetail').value){
-    return alert('กรุณาเลือกแพลตฟอร์มเดลิเวอรี่');
-  }
+  const invoice = BOOT?.invoice || (`LAP${new Date().toISOString().slice(0,10).replace(/-/g,'')}${String(Date.now()).slice(-8)}`);
+  const orderNote = `[ผู้สั่ง: ${custName}, เบอร์: ${custPhone}, วิธีรับ: ${pickupMethod}]`;
 
-  if(paymentType==='QR'&&!confirm('ตรวจสอบยอดโอนเงินจริงแล้วใช่หรือไม่?')){
-    return;
-  }
-
-  let order={
-    invoice:BOOT.invoice,
-    timestamp:new Date().toISOString(),
-    total,
-    paymentType,
-    source:document.getElementById('salesSource').value,
-    sourceDetail:document.getElementById('salesSource').value==='DELIVERY_APP'?document.getElementById('sourceDetail').value:'',
-    externalOrderID:document.getElementById('externalOrderID').value.trim(),
-    cashReceived:paymentType==='CASH'?cash:0,
-    changeAmount:paymentType==='CASH'?cash-total:0,
-    note:document.getElementById('orderNote').value,
-    items:CART.map(x=>({...x}))
+  const order = {
+    invoice: invoice,
+    timestamp: new Date().toISOString(),
+    total: total,
+    paymentType: payMethod,
+    source: currentChannel === 'DELIVERY' ? 'DELIVERY_APP' : (currentChannel === 'WEBSITE' ? 'WEBSITE' : 'POS'),
+    sourceDetail: payMethod === 'PLATFORM' ? platform : pickupMethod,
+    externalOrderID: custPhone,
+    cashReceived: cashReceived,
+    changeAmount: changeAmount,
+    note: orderNote,
+    items: CART.map(x => ({ ...x }))
   };
 
-  try{
-    setSync('syncing','กำลังบันทึกบิล');
-    let result=await callServer('syncOfflineOrders',[order]);
-
-    if(!result.success||!result.saved){
+  try {
+    setSync('syncing', 'กำลังบันทึกบิล');
+    const result = await callServer('syncOfflineOrders', [order]);
+    if (!result.success || !result.saved) {
       throw new Error('บิลนี้อาจถูกบันทึกไปแล้ว หรือบันทึกไม่สำเร็จ');
     }
 
-    CHANNEL_CARTS[currentChannel]=[];
-    CART=CHANNEL_CARTS[currentChannel];
-    renderCart();
-    document.getElementById('orderNote').value='';
-    closeModal('payModal');
+    closeModal('orderSummaryModal');
 
-    await boot();
-    alert('บันทึกการขายเรียบร้อย');
-  }catch(e){
+    if (payMethod === 'QR' || currentChannel === 'WEBSITE') {
+      // แสดงหน้าชำระเงินออนไลน์ PromptPay QR (ตามภาพตัวอย่าง)
+      document.getElementById('onlineBannerInvoice').textContent = invoice;
+      document.getElementById('onlineBannerTotal').textContent = Math.round(total).toLocaleString();
+      document.getElementById('onlineCardInvoice').textContent = invoice;
+      document.getElementById('onlineCardTotal').textContent = Math.round(total).toLocaleString();
+      openModal('onlinePayModal');
+    } else {
+      // ชำระเงินสด หรือแอปเดลิเวอรี่
+      CHANNEL_CARTS[currentChannel] = [];
+      CART = CHANNEL_CARTS[currentChannel];
+      renderCart();
+      await boot();
+      if (payMethod === 'CASH' && changeAmount > 0) {
+        alert(`บันทึกการขายเรียบร้อย\nยอดชำระ: ${Math.round(total).toLocaleString()} บาท\nรับเงิน: ${Math.round(cashReceived).toLocaleString()} บาท\nเงินทอน: ${Math.round(changeAmount).toLocaleString()} บาท`);
+      } else {
+        alert('บันทึกคำสั่งซื้อเรียบร้อย เลขออเดอร์: ' + invoice);
+      }
+    }
+  } catch (e) {
     showError(e);
   }
+};
+
+document.getElementById('btnCopyOrderId').onclick = async () => {
+  const inv = document.getElementById('onlineCardInvoice').textContent;
+  try {
+    await navigator.clipboard.writeText(inv);
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = inv;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const btnText = document.getElementById('copyBtnText');
+  const btnIcon = document.getElementById('copyBtnIcon');
+  btnText.textContent = 'คัดลอกเลขออเดอร์แล้ว!';
+  btnIcon.textContent = '✓';
+  showToast('คัดลอกเลขออเดอร์: ' + inv);
+  setTimeout(() => {
+    btnText.textContent = 'คัดลอกเลขออเดอร์';
+    btnIcon.textContent = '📋';
+  }, 3000);
+};
+
+document.getElementById('btnOpenLine').onclick = () => {
+  const inv = document.getElementById('onlineCardInvoice').textContent;
+  const lineUrl = BOOT?.settings?.LineOA || 'https://line.me/R/ti/p/@lapoire';
+  window.open(lineUrl, '_blank');
+};
+
+document.getElementById('btnCloseOnlinePay').onclick = async () => {
+  closeModal('onlinePayModal');
+  CHANNEL_CARTS[currentChannel] = [];
+  CART = CHANNEL_CARTS[currentChannel];
+  renderCart();
+  await boot();
 };
 
 document.querySelectorAll('[data-close]').forEach(b=>{
