@@ -526,7 +526,7 @@
 
     <button type="button" onclick="closeOnlinePayModal()"
       class="w-full bg-stone-900 hover:bg-stone-800 text-white font-bold py-3.5 px-4 rounded-2xl text-sm sm:text-base transition shadow-md cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99] mt-2">
-      <span>✓ เสร็จสิ้น / กลับหน้าหลัก</span>
+      <span>✓ เสร็จสิ้น / ดูสถานะคำสั่งซื้อ</span>
     </button>
   </div>
 </div>
@@ -1783,6 +1783,7 @@ async function confirmOrderAndProceedToPayment() {
 
     // Close Order Summary Modal & Open Online Pay Modal (Screenshot 2)
     closeOrderSummaryModal();
+    showToast("บันทึกคำสั่งซื้อเรียบร้อยแล้ว กรุณาดำเนินการชำระเงินค่ะ ✓");
     openOnlinePayModal(invoice, total);
 
   } catch (err) {
@@ -1818,6 +1819,10 @@ function openOnlinePayModal(invoice, total) {
 
 function closeOnlinePayModal() {
   document.getElementById('onlinePayModal').classList.add('hidden');
+  if (CURRENT_CONFIRMED_INVOICE) {
+    openOrderSuccessModal(CURRENT_CONFIRMED_INVOICE, CURRENT_PAYMENT_METHOD);
+    showToast("🎉 สั่งซื้อสำเร็จแล้ว! ร้านได้รับออเดอร์เรียบร้อยค่ะ");
+  }
 }
 
 function copyOrderInvoice() {
