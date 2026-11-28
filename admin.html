@@ -435,26 +435,51 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <select id="pCategory" class="w-full border rounded-xl p-2.5 bg-white mt-1"></select>
     </div>
 
-    <!-- กำหนดราคาแยก 3 ช่องทาง -->
-    <div class="bg-stone-50 border border-stone-200/90 rounded-2xl p-3 mb-3 space-y-2">
+    <!-- เลือกช่องทางจำหน่าย และ กำหนดราคาขาย -->
+    <div class="bg-stone-50 border border-stone-200/90 rounded-2xl p-3 mb-3 space-y-2.5">
       <div class="flex justify-between items-center text-xs font-bold text-stone-700">
-        <span>💰 กำหนดราคาขายแยกตามช่องทาง (บาท)</span>
-        <span class="text-[10px] text-stone-400 font-normal">หากไม่ใส่จะใช้ราคาหน้าร้าน</span>
+        <span>📍 เลือกช่องทางวางขาย & กำหนดราคา (บาท)</span>
+        <span class="text-[10px] text-stone-400 font-normal">เลือกเปิด/ปิด แต่ละช่องทางได้อิสระ</span>
       </div>
+
       <div class="grid grid-cols-3 gap-2">
-        <div>
-          <label class="block text-[11px] font-bold text-stone-700 mb-1">🏪 หน้าร้าน *</label>
-          <input id="pPrice" type="number" step="0.25" class="w-full border rounded-xl p-2 text-sm font-bold text-stone-900 bg-white" placeholder="0.00">
+        <!-- ช่องทาง 1: หน้าร้าน -->
+        <div class="bg-white border rounded-xl p-2.5 space-y-2 shadow-xs">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="pChannelPos" checked class="w-4 h-4 text-[#A8C64A] rounded accent-[#8CB53F]">
+            <span class="text-xs font-bold text-stone-800">🏪 หน้าร้าน</span>
+          </label>
+          <div>
+            <label class="block text-[10px] text-stone-500 font-medium mb-0.5">ราคา (บาท) *</label>
+            <input id="pPrice" type="number" step="0.25" class="w-full border rounded-lg p-1.5 text-xs font-bold text-stone-900 bg-white" placeholder="0.00">
+          </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-orange-700 mb-1">🛵 เดลิเวอรี่</label>
-          <input id="pPriceDelivery" type="number" step="0.25" class="w-full border rounded-xl p-2 text-sm font-bold text-orange-900 bg-white" placeholder="เช่น +GP">
+
+        <!-- ช่องทาง 2: เดลิเวอรี่ -->
+        <div class="bg-white border rounded-xl p-2.5 space-y-2 shadow-xs">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="pChannelDelivery" checked class="w-4 h-4 text-orange-600 rounded accent-orange-600">
+            <span class="text-xs font-bold text-orange-800">🛵 เดลิเวอรี่</span>
+          </label>
+          <div>
+            <label class="block text-[10px] text-stone-500 font-medium mb-0.5">ราคา (หรือว่างไว้)</label>
+            <input id="pPriceDelivery" type="number" step="0.25" class="w-full border rounded-lg p-1.5 text-xs font-bold text-orange-900 bg-white" placeholder="เช่น 65">
+          </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-blue-700 mb-1">🌐 หน้าเว็บ</label>
-          <input id="pPriceWebsite" type="number" step="0.25" class="w-full border rounded-xl p-2 text-sm font-bold text-blue-900 bg-white" placeholder="ราคาเว็บ">
+
+        <!-- ช่องทาง 3: หน้าเว็บ -->
+        <div class="bg-white border rounded-xl p-2.5 space-y-2 shadow-xs">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="pChannelWebsite" checked class="w-4 h-4 text-blue-600 rounded accent-blue-600">
+            <span class="text-xs font-bold text-blue-800">🌐 หน้าเว็บ</span>
+          </label>
+          <div>
+            <label class="block text-[10px] text-stone-500 font-medium mb-0.5">ราคา (หรือว่างไว้)</label>
+            <input id="pPriceWebsite" type="number" step="0.25" class="w-full border rounded-lg p-1.5 text-xs font-bold text-blue-900 bg-white" placeholder="ราคาเว็บ">
+          </div>
         </div>
       </div>
+      <p class="text-[10px] text-stone-400">💡 สินค้าจะแสดงให้ลูกค้า/พนักงานเห็นเฉพาะในช่องทางที่ติ๊กเลือกไว้เท่านั้น</p>
     </div>
 
     <div class="mb-3">
@@ -833,6 +858,15 @@ async function loadMenuData() {
   renderMenuManage();
 }
 
+function getProductChannels(sku) {
+  const data = (CHANNEL_PRICES && CHANNEL_PRICES[sku]) || {};
+  if (data.channels && Array.isArray(data.channels) && data.channels.length > 0) {
+    return data.channels;
+  }
+  // ค่าเริ่มต้น: เปิดขายทุกช่องทาง (หน้าร้าน, เดลิเวอรี่, หน้าเว็บ)
+  return ['POS', 'DELIVERY', 'WEBSITE'];
+}
+
 let ADMIN_MENU_SEARCH_QUERY = '';
 
 function onMenuSearchChange(val) {
@@ -918,6 +952,11 @@ function renderMenuManage() {
       const hasCustomDel = prices.delivery != null && prices.delivery !== posPrice;
       const hasCustomWeb = prices.website != null && prices.website !== posPrice;
 
+      const channels = getProductChannels(p.SKU);
+      const onPos = channels.includes('POS');
+      const onDel = channels.includes('DELIVERY');
+      const onWeb = channels.includes('WEBSITE');
+
       return `
       <div class="bg-white rounded-2xl p-3.5 border shadow-sm flex items-center gap-3 hover:border-stone-300 transition">
         <div class="w-16 h-16 rounded-xl bg-stone-100 overflow-hidden flex items-center justify-center shrink-0 border border-stone-200">
@@ -928,15 +967,17 @@ function renderMenuManage() {
           <div class="text-xs text-stone-500 mt-1 flex items-center gap-1.5 flex-wrap">
             <span>หมวด: ${esc(p.Category)}</span> · 
             <span class="inline-flex items-center gap-1.5 flex-wrap">
-              <span class="text-stone-800 font-bold bg-stone-100 px-2 py-0.5 rounded text-[11px]" title="ราคาหน้าร้าน">
-                🏪 ฿${posPrice}
-              </span>
-              <span class="${hasCustomDel ? 'text-orange-800 font-bold bg-orange-100 border border-orange-200' : 'text-stone-500 bg-stone-50'} px-2 py-0.5 rounded text-[11px]" title="ราคาเดลิเวอรี่">
-                🛵 ฿${delPrice}
-              </span>
-              <span class="${hasCustomWeb ? 'text-blue-800 font-bold bg-blue-100 border border-blue-200' : 'text-stone-500 bg-stone-50'} px-2 py-0.5 rounded text-[11px]" title="ราคาหน้าเว็บ">
-                🌐 ฿${webPrice}
-              </span>
+              ${onPos 
+                ? `<span class="text-stone-800 font-bold bg-stone-100 px-2 py-0.5 rounded text-[11px]" title="เปิดขายหน้าร้าน">🏪 ฿${posPrice}</span>` 
+                : `<span class="text-stone-400 bg-stone-50 border border-stone-200/60 px-2 py-0.5 rounded text-[11px] line-through" title="ไม่ขายหน้าร้าน">🏪 ไม่ขาย</span>`}
+              
+              ${onDel 
+                ? `<span class="${hasCustomDel ? 'text-orange-800 font-bold bg-orange-100 border border-orange-200' : 'text-stone-700 bg-stone-100'} px-2 py-0.5 rounded text-[11px]" title="เปิดขายเดลิเวอรี่">🛵 ฿${delPrice}</span>` 
+                : `<span class="text-stone-400 bg-stone-50 border border-stone-200/60 px-2 py-0.5 rounded text-[11px] line-through" title="ไม่ขายเดลิเวอรี่">🛵 ไม่ขาย</span>`}
+              
+              ${onWeb 
+                ? `<span class="${hasCustomWeb ? 'text-blue-800 font-bold bg-blue-100 border border-blue-200' : 'text-stone-700 bg-stone-100'} px-2 py-0.5 rounded text-[11px]" title="เปิดขายหน้าเว็บ">🌐 ฿${webPrice}</span>` 
+                : `<span class="text-stone-400 bg-stone-50 border border-stone-200/60 px-2 py-0.5 rounded text-[11px] line-through" title="ไม่ขายหน้าเว็บ">🌐 ไม่ขาย</span>`}
             </span>
             · <span class="${active(p.Active) ? 'text-green-600 font-bold' : 'text-red-500 font-bold'}">${active(p.Active) ? 'เปิดขาย' : 'ปิดขาย'}</span>
           </div>
@@ -1075,6 +1116,10 @@ function openAddProduct(preselectedCat = '') {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  ['pChannelPos', 'pChannelDelivery', 'pChannelWebsite'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.checked = true;
+  });
   document.getElementById('pActive').checked = true;
   updatePActiveLabel();
   document.getElementById('pImageFile').value = '';
@@ -1102,6 +1147,11 @@ function editProduct(sku) {
   document.getElementById('pPrice').value = prices.pos != null ? prices.pos : p.Price;
   document.getElementById('pPriceDelivery').value = prices.delivery != null ? prices.delivery : '';
   document.getElementById('pPriceWebsite').value = prices.website != null ? prices.website : '';
+
+  const channels = getProductChannels(sku);
+  document.getElementById('pChannelPos').checked = channels.includes('POS');
+  document.getElementById('pChannelDelivery').checked = channels.includes('DELIVERY');
+  document.getElementById('pChannelWebsite').checked = channels.includes('WEBSITE');
 
   document.getElementById('pActive').checked = active(p.Active);
   updatePActiveLabel();
@@ -1222,13 +1272,30 @@ document.getElementById('btnSaveProduct').onclick = async () => {
 
     await db.from('menu').upsert(payload);
 
-    // บันทึกราคาแยก 3 ช่องทาง (หน้าร้าน, เดลิเวอรี่, หน้าเว็บ)
+    // บันทึกราคาและเลือกช่องทางจำหน่ายแยก 3 ช่องทาง (หน้าร้าน, เดลิเวอรี่, หน้าเว็บ)
+    const onPos = document.getElementById('pChannelPos').checked;
+    const onDel = document.getElementById('pChannelDelivery').checked;
+    const onWeb = document.getElementById('pChannelWebsite').checked;
+
+    if (!onPos && !onDel && !onWeb) {
+      alert('กรุณาเลือกช่องทางวางขายอย่างน้อย 1 ช่องทาง (หน้าร้าน, เดลิเวอรี่ หรือ หน้าเว็บ)');
+      btn.disabled = false;
+      btn.textContent = 'บันทึกสินค้า';
+      return;
+    }
+
+    const selectedChannels = [];
+    if (onPos) selectedChannels.push('POS');
+    if (onDel) selectedChannels.push('DELIVERY');
+    if (onWeb) selectedChannels.push('WEBSITE');
+
     const delVal = document.getElementById('pPriceDelivery').value.trim();
     const webVal = document.getElementById('pPriceWebsite').value.trim();
     CHANNEL_PRICES[sku] = {
       pos: price,
       delivery: delVal !== '' && !isNaN(Number(delVal)) ? Number(delVal) : null,
-      website: webVal !== '' && !isNaN(Number(webVal)) ? Number(webVal) : null
+      website: webVal !== '' && !isNaN(Number(webVal)) ? Number(webVal) : null,
+      channels: selectedChannels
     };
 
     await db.from('settings').upsert({

@@ -788,6 +788,23 @@ function switchChannel(channel){
   renderProducts();
 }
 
+function isProductAllowedInChannel(p, channel = currentChannel) {
+  if (!p) return false;
+  let chPrices = {};
+  try {
+    chPrices = BOOT?.settings?.ChannelPrices ? JSON.parse(BOOT.settings.ChannelPrices) : {};
+  } catch(e) {
+    chPrices = {};
+  }
+  const sku = p.SKU || p.sku;
+  const itemData = chPrices[sku] || {};
+  if (itemData.channels && Array.isArray(itemData.channels) && itemData.channels.length > 0) {
+    return itemData.channels.includes(channel);
+  }
+  // ค่าเริ่มต้น: แสดงทุกช่องทางหากยังไม่ได้ระบุ
+  return true;
+}
+
 function getChannelPrice(p, channel = currentChannel) {
   if (!p) return 0;
   let chPrices = {};
@@ -836,6 +853,7 @@ function renderProducts(){
 
   let list=MENU.filter(p=>
     active(p.Active) &&
+    isProductAllowedInChannel(p, currentChannel) &&
     (selectedCategory==='ทั้งหมด'||normCat(p.Category)===normCat(selectedCategory)) &&
     (`${p.Name} ${p.Lang2||''} ${p.SKU}`).toLowerCase().includes(q)
   );
