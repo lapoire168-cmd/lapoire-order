@@ -416,19 +416,21 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 </div>
 
-<!-- Modal: เพิ่มรายการรายรับ-รายจ่าย -->
+<!-- Modal: เพิ่ม/แก้ไขรายการรายรับ-รายจ่าย -->
 <div id="modalTx" class="fixed inset-0 z-50 hidden bg-black/50 p-4 items-center justify-center">
   <div class="bg-white rounded-3xl p-5 w-full max-w-md">
     <div class="flex justify-between items-center mb-3">
-      <h3 class="font-bold text-lg">บันทึกรายรับ / รายจ่าย</h3>
-      <button class="text-stone-400 hover:text-stone-700 text-xl" onclick="closeModal('modalTx')">✕</button>
+      <h3 class="font-bold text-lg" id="modalTxTitle">บันทึกรายรับ / รายจ่าย</h3>
+      <button class="text-stone-400 hover:text-stone-700 text-xl cursor-pointer" onclick="closeModal('modalTx')">✕</button>
     </div>
 
+    <input type="hidden" id="editTxId">
+
     <div class="grid grid-cols-2 gap-2 mb-3">
-      <button type="button" id="txTypeExpense" class="tx-type-btn bg-red-100 border-2 border-red-500 text-red-700 font-bold py-2.5 rounded-xl text-sm">
+      <button type="button" id="txTypeExpense" class="tx-type-btn bg-red-100 border-2 border-red-500 text-red-700 font-bold py-2.5 rounded-xl text-sm cursor-pointer">
         💸 รายจ่าย (Expense)
       </button>
-      <button type="button" id="txTypeIncome" class="tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm">
+      <button type="button" id="txTypeIncome" class="tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm cursor-pointer">
         💰 รายรับ (Income)
       </button>
     </div>
@@ -452,7 +454,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <label class="text-xs font-semibold text-stone-600">รายละเอียด / หมายเหตุ</label>
     <input id="txNote" class="w-full border rounded-xl p-2.5 text-sm mb-4" placeholder="เช่น ซื้อเนยสดและวิปครีม">
 
-    <button id="btnSaveTx" class="w-full bg-[#171716] hover:bg-stone-800 text-white font-bold py-3 rounded-xl transition">
+    <button id="btnSaveTx" class="w-full bg-[#171716] hover:bg-stone-800 text-white font-bold py-3 rounded-xl transition cursor-pointer">
       บันทึกรายการ
     </button>
   </div>
@@ -1305,8 +1307,9 @@ function renderAccounting() {
         <td class="py-3 text-right font-bold ${isIncome ? 'text-green-600' : 'text-red-600'}">
           ${isIncome ? '+' : '−'}${money(t.amount)}
         </td>
-        <td class="py-3 text-center">
-          <button onclick="deleteTx(${t.id})" class="text-xs text-stone-400 hover:text-red-600">✕ ลบ</button>
+        <td class="py-3 text-center space-x-1 whitespace-nowrap">
+          <button onclick="openEditTx(${t.id})" class="text-xs text-blue-600 hover:text-blue-800 font-semibold px-1 cursor-pointer">✏️ แก้ไข</button>
+          <button onclick="deleteTx(${t.id})" class="text-xs text-stone-400 hover:text-red-600 px-1 cursor-pointer">✕ ลบ</button>
         </td>
       </tr>
     `;
@@ -1314,6 +1317,9 @@ function renderAccounting() {
 }
 
 document.getElementById('btnAddTx').onclick = () => {
+  document.getElementById('editTxId').value = '';
+  document.getElementById('modalTxTitle').textContent = 'บันทึกรายรับ / รายจ่าย';
+  document.getElementById('btnSaveTx').textContent = 'บันทึกรายการ';
   document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
   document.getElementById('txAmount').value = '';
   document.getElementById('txNote').value = '';
@@ -1321,18 +1327,32 @@ document.getElementById('btnAddTx').onclick = () => {
   openModal('modalTx');
 };
 
+function openEditTx(id) {
+  const t = TRANSACTIONS.find(x => x.id === Number(id));
+  if (!t) return;
+  document.getElementById('editTxId').value = t.id;
+  document.getElementById('modalTxTitle').textContent = 'แก้ไขรายการรายรับ / รายจ่าย';
+  document.getElementById('btnSaveTx').textContent = 'บันทึกการแก้ไข';
+  document.getElementById('txDate').value = t.tx_date || new Date().toISOString().slice(0, 10);
+  document.getElementById('txAmount').value = t.amount;
+  document.getElementById('txNote').value = t.note || '';
+  setTxType(t.type, t.category);
+  openModal('modalTx');
+}
+
 document.getElementById('txTypeExpense').onclick = () => setTxType('EXPENSE');
 document.getElementById('txTypeIncome').onclick = () => setTxType('INCOME');
 
-function setTxType(type) {
+function setTxType(type, selectedCat = '') {
   CURRENT_TX_TYPE = type;
   const btnExp = document.getElementById('txTypeExpense');
   const btnInc = document.getElementById('txTypeIncome');
+  const catSelect = document.getElementById('txCategory');
 
   if (type === 'EXPENSE') {
-    btnExp.className = 'tx-type-btn bg-red-100 border-2 border-red-500 text-red-700 font-bold py-2.5 rounded-xl text-sm';
-    btnInc.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm';
-    document.getElementById('txCategory').innerHTML = `
+    btnExp.className = 'tx-type-btn bg-red-100 border-2 border-red-500 text-red-700 font-bold py-2.5 rounded-xl text-sm cursor-pointer';
+    btnInc.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm cursor-pointer';
+    catSelect.innerHTML = `
       <option value="ค่าวัตถุดิบ">ค่าวัตถุดิบ</option>
       <option value="ค่าบรรจุภัณฑ์">ค่าบรรจุภัณฑ์</option>
       <option value="ค่าเช่าที่/ค่าสถานที่">ค่าเช่าที่/ค่าสถานที่</option>
@@ -1341,20 +1361,38 @@ function setTxType(type) {
       <option value="อื่นๆ">อื่นๆ</option>
     `;
   } else {
-    btnInc.className = 'tx-type-btn bg-green-100 border-2 border-green-500 text-green-700 font-bold py-2.5 rounded-xl text-sm';
-    btnExp.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm';
-    document.getElementById('txCategory').innerHTML = `
+    btnInc.className = 'tx-type-btn bg-green-100 border-2 border-green-500 text-green-700 font-bold py-2.5 rounded-xl text-sm cursor-pointer';
+    btnExp.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm cursor-pointer';
+    catSelect.innerHTML = `
       <option value="ยอดขายหน้าร้าน">ยอดขายหน้าร้าน</option>
       <option value="ยอดขายพิเศษ">ยอดขายพิเศษ</option>
       <option value="รายรับอื่นๆ">รายรับอื่นๆ</option>
     `;
   }
+
+  if (selectedCat) {
+    let exists = false;
+    for (let opt of catSelect.options) {
+      if (opt.value === selectedCat) {
+        exists = true;
+        break;
+      }
+    }
+    if (!exists) {
+      const newOpt = document.createElement('option');
+      newOpt.value = selectedCat;
+      newOpt.textContent = selectedCat;
+      catSelect.appendChild(newOpt);
+    }
+    catSelect.value = selectedCat;
+  }
 }
 
 document.getElementById('btnSaveTx').onclick = async () => {
   const amount = Number(document.getElementById('txAmount').value);
-  if (!amount || amount <= 0) return alert('กรุณากรอกจำนวนเงิน');
+  if (!amount || amount <= 0) return alert('กรุณากรอกจำนวนเงินที่มากกว่า 0');
 
+  const editId = document.getElementById('editTxId').value;
   const payload = {
     type: CURRENT_TX_TYPE,
     category: document.getElementById('txCategory').value,
@@ -1364,7 +1402,11 @@ document.getElementById('btnSaveTx').onclick = async () => {
   };
 
   try {
-    await db.from('accounting_transactions').insert(payload);
+    if (editId) {
+      await db.from('accounting_transactions').update(payload).eq('id', editId);
+    } else {
+      await db.from('accounting_transactions').insert(payload);
+    }
     closeModal('modalTx');
     await loadAccounting();
   } catch (e) {
