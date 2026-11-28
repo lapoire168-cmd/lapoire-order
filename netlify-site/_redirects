@@ -1,7 +1,8 @@
-# Block any public access to admin and pos on Netlify
-/admin*      /   302!
-/admin.html  /   302!
-/pos*        /   302!
-/pos.html    /   302!
-/order       /index.html  200
-/delivery    /index.html  200
+# Block admin and pos access on Netlify
+/admin*      /order.html  302!
+/pos*        /order.html  302!
+
+# Force root "/" to always serve customer ordering web app
+/            /order.html  200!
+/order       /order.html  200!
+/delivery    /order.html  200!

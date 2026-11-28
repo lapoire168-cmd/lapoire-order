@@ -25,26 +25,34 @@
   [headers.values]
     Cache-Control = "public, max-age=86400"
 
-# Block any public access to admin and pos on Netlify (Force redirect to customer home)
+# Block admin and pos access on Netlify
 [[redirects]]
   from = "/admin*"
-  to = "/"
+  to = "/order.html"
   status = 302
   force = true
 
 [[redirects]]
   from = "/pos*"
-  to = "/"
+  to = "/order.html"
   status = 302
   force = true
 
-# Friendly customer aliases
+# Force root "/" to always serve order.html (Customer Delivery & Ordering Web App)
+[[redirects]]
+  from = "/"
+  to = "/order.html"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/order"
-  to = "/index.html"
+  to = "/order.html"
   status = 200
+  force = true
 
 [[redirects]]
   from = "/delivery"
-  to = "/index.html"
+  to = "/order.html"
   status = 200
+  force = true
