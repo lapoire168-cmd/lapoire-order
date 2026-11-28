@@ -374,25 +374,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <img id="onlineQrImage" src="images/payment-qr.jpg" onerror="if(this.src!=='images/payment-qr.jpg')this.src='images/payment-qr.jpg';" alt="QR รับชำระเงินประจำร้าน Lapoire" class="w-full rounded-xl object-contain block mx-auto cursor-pointer" title="แตะเพื่อดูรูป QR ขนาดเต็ม" onclick="openQrZoomModal(this.src)">
       </div>
 
-      <p class="text-xs font-medium text-stone-700 mb-4 px-2 leading-relaxed">
-        สแกน QR เพื่อชำระเงิน จากนั้นคัดลอกเลขออเดอร์และส่งสลิปให้ร้านทาง LINE OA
-      </p>
-
-      <!-- ปุ่มคัดลอกเลขออเดอร์ และ ส่งสลิป -->
-      <div class="space-y-2.5 mb-3">
-        <button id="btnCopyOrderId" type="button" class="w-full bg-[#d5d5d0] hover:bg-[#c8c8c2] text-stone-800 font-bold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-xs active:scale-[0.99] flex items-center justify-center gap-1.5">
-          <span id="copyBtnIcon">📋</span> <span id="copyBtnText">คัดลอกเลขออเดอร์</span>
-        </button>
-
-        <button id="btnOpenLine" type="button" class="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-xs flex items-center justify-center gap-2">
-          <span>💬</span> <span>ส่งสลิปให้ร้านทาง LINE OA</span>
-        </button>
-      </div>
-
-      <p class="text-[11px] text-stone-500 leading-normal mb-5 px-1">
-        หลังโอนเงิน กรุณาส่งภาพสลิปพร้อมเลขออเดอร์ที่คัดลอกไว้ให้ร้านทาง LINE
-      </p>
-
       <button id="btnCloseOnlinePay" type="button" class="w-full bg-[#1e232f] hover:bg-stone-900 text-white font-bold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-md">
         เสร็จสิ้น / สั่งซื้อรายการใหม่
       </button>
@@ -1439,34 +1420,39 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
   }
 };
 
-document.getElementById('btnCopyOrderId').onclick = async () => {
-  const inv = document.getElementById('onlineCardInvoice').textContent;
-  try {
-    await navigator.clipboard.writeText(inv);
-  } catch (err) {
-    const ta = document.createElement('textarea');
-    ta.value = inv;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-  }
-  const btnText = document.getElementById('copyBtnText');
-  const btnIcon = document.getElementById('copyBtnIcon');
-  btnText.textContent = 'คัดลอกเลขออเดอร์แล้ว!';
-  btnIcon.textContent = '✓';
-  showToast('คัดลอกเลขออเดอร์: ' + inv);
-  setTimeout(() => {
-    btnText.textContent = 'คัดลอกเลขออเดอร์';
-    btnIcon.textContent = '📋';
-  }, 3000);
-};
+const btnCopy = document.getElementById('btnCopyOrderId');
+if (btnCopy) {
+  btnCopy.onclick = async () => {
+    const inv = document.getElementById('onlineCardInvoice').textContent;
+    try {
+      await navigator.clipboard.writeText(inv);
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = inv;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const btnText = document.getElementById('copyBtnText');
+    const btnIcon = document.getElementById('copyBtnIcon');
+    if (btnText) btnText.textContent = 'คัดลอกเลขออเดอร์แล้ว!';
+    if (btnIcon) btnIcon.textContent = '✓';
+    showToast('คัดลอกเลขออเดอร์: ' + inv);
+    setTimeout(() => {
+      if (btnText) btnText.textContent = 'คัดลอกเลขออเดอร์';
+      if (btnIcon) btnIcon.textContent = '📋';
+    }, 3000);
+  };
+}
 
-document.getElementById('btnOpenLine').onclick = () => {
-  const inv = document.getElementById('onlineCardInvoice').textContent;
-  const lineUrl = BOOT?.settings?.LineOA || 'https://line.me/R/ti/p/@lapoire';
-  window.open(lineUrl, '_blank');
-};
+const btnLine = document.getElementById('btnOpenLine');
+if (btnLine) {
+  btnLine.onclick = () => {
+    const lineUrl = BOOT?.settings?.LineOA || 'https://line.me/R/ti/p/@lapoire';
+    window.open(lineUrl, '_blank');
+  };
+}
 
 document.getElementById('btnCloseOnlinePay').onclick = async () => {
   closeModal('onlinePayModal');
