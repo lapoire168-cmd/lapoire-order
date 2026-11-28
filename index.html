@@ -63,7 +63,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div id="products" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"></div>
   </div>
 
-  <aside class="bg-white rounded-2xl p-4 shadow-sm border h-fit lg:sticky lg:top-20">
+  <aside class="hidden lg:block bg-white rounded-2xl p-4 shadow-sm border h-fit lg:sticky lg:top-20">
     <div class="font-bold text-lg mb-3 flex justify-between items-center">
       <span id="cartChannelTitle">รายการในบิล (หน้าร้าน)</span>
       <span id="cartCount" class="text-sm font-normal text-stone-500">(0)</span>
@@ -72,7 +72,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <div class="border-t mt-4 pt-3 flex justify-between font-bold text-xl">
       <span>รวม</span><span id="total" class="text-[#536D1C]">฿0.00</span>
     </div>
-    <button id="checkout" class="w-full mt-4 bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl py-3.5 font-bold text-lg shadow-sm transition">
+    <button id="checkout" class="w-full mt-4 bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl py-3.5 font-bold text-lg shadow-sm transition cursor-pointer">
       ชำระเงิน
     </button>
   </aside>
@@ -81,17 +81,48 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <!-- แถบตะกร้าลอยด้านล่างสำหรับมือถือ (Mobile Floating Cart Bar) -->
 <div id="mobileCartBar" class="lg:hidden fixed bottom-3 left-3 right-3 z-40 hidden transition-all duration-300">
-  <button type="button" onclick="document.getElementById('checkout').click()"
-    class="w-full bg-[#171716] hover:bg-stone-900 text-white p-3.5 rounded-2xl shadow-2xl flex items-center justify-between font-bold active:scale-95 transition">
+  <button type="button" onclick="openModal('mobileCartModal')"
+    class="w-full bg-[#171716] hover:bg-stone-900 text-white p-3.5 rounded-2xl shadow-2xl flex items-center justify-between font-bold active:scale-95 transition cursor-pointer">
     <div class="flex items-center gap-2.5">
       <span id="mobileCartCount" class="w-6 h-6 rounded-full bg-[#E58026] text-white text-xs flex items-center justify-center font-bold">0</span>
-      <span class="text-sm">ดูตะกร้า</span>
+      <span class="text-sm font-bold">ดูตะกร้า</span>
     </div>
     <div class="text-sm">
       <span class="text-stone-400 font-normal mr-1">รวม</span>
       <span id="mobileCartTotal" class="text-white font-bold">฿0.00</span>
     </div>
   </button>
+</div>
+
+<!-- Modal: ดูตะกร้า / รายการในบิล (สำหรับมือถือ) -->
+<div id="mobileCartModal" class="fixed inset-0 z-50 hidden bg-black/60 p-0 sm:p-4 items-end sm:items-center justify-center backdrop-blur-xs">
+  <div class="bg-white rounded-t-3xl sm:rounded-3xl p-5 w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl">
+    <div class="flex justify-between items-center pb-3 border-b border-stone-100 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">🛍️</span>
+        <h3 class="font-bold text-lg text-stone-900" id="mobileCartModalTitle">รายการในบิล (หน้าร้าน)</h3>
+        <span id="mobileCartModalCount" class="text-xs bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full font-semibold">(0)</span>
+      </div>
+      <button onclick="closeModal('mobileCartModal')" class="text-stone-400 hover:text-stone-700 text-2xl font-light w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-100 cursor-pointer">✕</button>
+    </div>
+
+    <div id="mobileCartItems" class="space-y-2 py-3 overflow-y-auto flex-1 min-h-[160px] max-h-[50vh]">
+      <!-- Populated by renderCart() -->
+    </div>
+
+    <div class="border-t border-stone-200 pt-3 mt-1 shrink-0 space-y-3">
+      <div class="flex justify-between items-center text-lg font-bold">
+        <span class="text-stone-700">ยอดรวมทั้งสิ้น</span>
+        <span id="mobileCartModalTotal" class="text-xl font-extrabold text-[#536D1C]">฿0.00</span>
+      </div>
+      <button type="button" onclick="closeModal('mobileCartModal'); document.getElementById('checkout').click();"
+        class="w-full bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-2xl py-3.5 font-bold text-base shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer">
+        <span>ชำระเงิน</span>
+        <span id="mobileCartBtnTotal">฿0.00</span>
+        <span>→</span>
+      </button>
+    </div>
+  </div>
 </div>
 
 <!-- หน้าต่างเลือกตัวเลือกก่อนลงตะกร้า -->
@@ -516,6 +547,10 @@ function switchChannel(channel){
   if(titleEl && activeInfo){
     titleEl.textContent = activeInfo.title;
   }
+  const mobTitleEl = document.getElementById('mobileCartModalTitle');
+  if(mobTitleEl && activeInfo){
+    mobTitleEl.textContent = activeInfo.title;
+  }
 
   CART = CHANNEL_CARTS[currentChannel];
   renderCart();
@@ -758,7 +793,7 @@ function renderCart(){
 
   document.getElementById('cartCount').textContent = `(${count})`;
 
-  document.getElementById('cart').innerHTML=CART.map((x,i)=>{
+  const cartHtml = CART.map((x,i)=>{
     const imgUrl = x.image || MENU.find(m => m.SKU === x.sku)?.Image;
     return `
     <div class="border-b border-stone-100 pb-3 pt-1">
@@ -789,7 +824,17 @@ function renderCart(){
   }).join('') ||
   '<div class="text-sm text-stone-400 py-6 text-center">เลือกขนมเพื่อเริ่มบิล</div>';
 
+  document.getElementById('cart').innerHTML = cartHtml;
+  const mobCartEl = document.getElementById('mobileCartItems');
+  if (mobCartEl) mobCartEl.innerHTML = cartHtml;
+
   document.getElementById('total').textContent = total;
+  const mobModalTotal = document.getElementById('mobileCartModalTotal');
+  if (mobModalTotal) mobModalTotal.textContent = total;
+  const mobBtnTotal = document.getElementById('mobileCartBtnTotal');
+  if (mobBtnTotal) mobBtnTotal.textContent = `(${total})`;
+  const mobModalCount = document.getElementById('mobileCartModalCount');
+  if (mobModalCount) mobModalCount.textContent = `(${count})`;
 
   const mobBar = document.getElementById('mobileCartBar');
   if (mobBar) {
@@ -799,6 +844,7 @@ function renderCart(){
       document.getElementById('mobileCartTotal').textContent = total;
     } else {
       mobBar.classList.add('hidden');
+      closeModal('mobileCartModal');
     }
   }
 }
