@@ -63,8 +63,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </button>
     </div>
 
-    <div id="categories" class="flex gap-2 overflow-x-auto pb-3 scrollbar-none"></div>
-    <div id="products" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"></div>
+    <div id="categories" class="flex gap-2 overflow-x-auto pb-3 scrollbar-none">
+      <div class="px-4 py-2 rounded-2xl bg-stone-100 text-stone-400 text-xs animate-pulse">กำลังโหลดหมวดหมู่...</div>
+    </div>
+    <div id="products" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+      <!-- Loading State: ไอคอนโหลดเมนูขนมขณะโหลดข้อมูล -->
+      <div class="col-span-full py-20 flex flex-col items-center justify-center text-center">
+        <div class="relative w-16 h-16 mb-4">
+          <div class="w-16 h-16 rounded-full border-4 border-lime-100 border-t-[#A8C64A] animate-spin"></div>
+          <div class="absolute inset-0 flex items-center justify-center text-2xl animate-bounce">
+            🍰
+          </div>
+        </div>
+        <div class="font-bold text-stone-800 text-base">กำลังโหลดเมนูขนมและเครื่องดื่ม...</div>
+        <div class="text-xs text-stone-400 mt-1">กรุณารอสักครู่ ระบบกำลังจัดเตรียมรายการขนมแสนอร่อย</div>
+      </div>
+    </div>
   </div>
 
   <aside class="hidden lg:block bg-white rounded-2xl p-4 shadow-sm border h-fit lg:sticky lg:top-20">
@@ -821,6 +835,22 @@ function filterCategory(n){
 }
 
 function renderProducts(){
+  if(!MENU || !MENU.length){
+    document.getElementById('products').innerHTML = `
+      <div class="col-span-full py-20 flex flex-col items-center justify-center text-center">
+        <div class="relative w-16 h-16 mb-4">
+          <div class="w-16 h-16 rounded-full border-4 border-lime-100 border-t-[#A8C64A] animate-spin"></div>
+          <div class="absolute inset-0 flex items-center justify-center text-2xl animate-bounce">
+            🍰
+          </div>
+        </div>
+        <div class="font-bold text-stone-800 text-base">กำลังโหลดเมนูขนมและเครื่องดื่ม...</div>
+        <div class="text-xs text-stone-400 mt-1">กรุณารอสักครู่ ระบบกำลังจัดเตรียมรายการขนมแสนอร่อย</div>
+      </div>
+    `;
+    return;
+  }
+
   let q=document.getElementById('search')?.value?.toLowerCase() || '';
 
   let list=MENU.filter(p=>
