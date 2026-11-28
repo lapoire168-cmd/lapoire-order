@@ -1,4 +1,7 @@
-/pos       /pos.html    200
-/admin     /admin.html  200
-/order     /index.html  200
-/delivery  /index.html  200
+# Block any public access to admin and pos on Netlify
+/admin*      /   302!
+/admin.html  /   302!
+/pos*        /   302!
+/pos.html    /   302!
+/order       /index.html  200
+/delivery    /index.html  200
