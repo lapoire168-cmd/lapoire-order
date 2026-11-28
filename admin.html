@@ -174,6 +174,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
         </div>
       </div>
 
+      <!-- ตัวกรองหมวดหมู่สต็อก -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="stockCategoryTabs">
+        <button type="button" onclick="filterStockCategory('ทั้งหมด')" class="stock-cat-btn px-4 py-1.5 rounded-full text-xs font-bold transition bg-[#171716] text-white">ทั้งหมด</button>
+        <button type="button" onclick="filterStockCategory('วัตถุดิบ')" class="stock-cat-btn px-4 py-1.5 rounded-full text-xs font-semibold transition bg-stone-100 text-stone-700 hover:bg-stone-200">วัตถุดิบ</button>
+        <button type="button" onclick="filterStockCategory('ขนม')" class="stock-cat-btn px-4 py-1.5 rounded-full text-xs font-semibold transition bg-stone-100 text-stone-700 hover:bg-stone-200">ขนม</button>
+        <button type="button" onclick="filterStockCategory('เครื่องดื่ม')" class="stock-cat-btn px-4 py-1.5 rounded-full text-xs font-semibold transition bg-stone-100 text-stone-700 hover:bg-stone-200">เครื่องดื่ม</button>
+      </div>
+
       <!-- ตารางสต็อก -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -331,9 +339,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
         <label class="text-xs font-semibold text-stone-600">หมวดหมู่</label>
         <select id="stockCategory" class="w-full border rounded-xl p-2.5 bg-white">
           <option value="วัตถุดิบ">วัตถุดิบ</option>
-          <option value="ขนมพร้อมขาย">ขนมพร้อมขาย</option>
-          <option value="บรรจุภัณฑ์">บรรจุภัณฑ์</option>
-          <option value="อื่นๆ">อื่นๆ</option>
+          <option value="ขนม">ขนม</option>
+          <option value="เครื่องดื่ม">เครื่องดื่ม</option>
         </select>
       </div>
       <div>
@@ -963,6 +970,20 @@ async function loadStocks() {
   loadStockLogs();
 }
 
+let SELECTED_STOCK_CATEGORY = 'ทั้งหมด';
+
+function filterStockCategory(cat) {
+  SELECTED_STOCK_CATEGORY = cat;
+  document.querySelectorAll('.stock-cat-btn').forEach(btn => {
+    if (btn.textContent.trim() === cat) {
+      btn.className = 'stock-cat-btn px-4 py-1.5 rounded-full text-xs font-bold transition bg-[#171716] text-white';
+    } else {
+      btn.className = 'stock-cat-btn px-4 py-1.5 rounded-full text-xs font-semibold transition bg-stone-100 text-stone-700 hover:bg-stone-200';
+    }
+  });
+  renderStockTable();
+}
+
 function renderStockTable() {
   const tbody = document.getElementById('stockTableBody');
   if (!STOCKS.length) {
@@ -980,7 +1001,16 @@ function renderStockTable() {
     document.getElementById('stockAlertBox').classList.add('hidden');
   }
 
-  tbody.innerHTML = STOCKS.map(s => {
+  const filtered = SELECTED_STOCK_CATEGORY === 'ทั้งหมด'
+    ? STOCKS
+    : STOCKS.filter(s => s.category === SELECTED_STOCK_CATEGORY);
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-stone-400">ไม่มีรายการสต็อกในหมวด "${SELECTED_STOCK_CATEGORY}"</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(s => {
     const isLow = Number(s.current_qty) <= Number(s.min_qty);
     return `
       <tr class="hover:bg-stone-50 transition">
