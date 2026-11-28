@@ -122,7 +122,7 @@
         <!-- Info -->
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-1 flex-wrap">
-            <h2 id="storeNameEl" class="font-bold text-lg sm:text-xl text-stone-900 truncate">Lapoire — ขนมโฮมเมด ฮาลาล</h2>
+            <h2 id="storeNameEl" class="font-bold text-lg sm:text-xl text-stone-900 truncate">Lapoire — ขนมโฮมเมด</h2>
             <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               เปิดอยู่
@@ -815,7 +815,7 @@ async function fetchStoreData() {
   // Update store profile info & images
   if (SETTINGS.ShopName) {
     const storeNameEl = document.getElementById('storeNameEl');
-    if (storeNameEl) storeNameEl.textContent = `${SETTINGS.ShopName} — ขนมโฮมเมด ฮาลาล`;
+    if (storeNameEl) storeNameEl.textContent = `${SETTINGS.ShopName} — ขนมโฮมเมด`;
     const bannerTitle = document.getElementById('bannerStoreTitle');
     if (bannerTitle) bannerTitle.textContent = SETTINGS.ShopName;
   }
