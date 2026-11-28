@@ -116,8 +116,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
       <!-- รายการสินค้า -->
       <div>
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2.5 mb-3">
           <h3 class="font-bold text-lg" id="menuListHeading">รายการขนมทั้งหมด</h3>
+
+          <!-- ช่องค้นหาชื่อสินค้า/เมนู -->
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="menuSearchInput" oninput="onMenuSearchChange(this.value)"
+                   placeholder="🔍 ค้นหาชื่อขนม, รหัส SKU..." 
+                   class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#A8C64A] shadow-xs">
+            <button type="button" id="menuSearchClearBtn" onclick="clearMenuSearch()" class="hidden absolute right-3 top-2.5 text-stone-400 hover:text-stone-600 text-xs cursor-pointer">✕</button>
+          </div>
         </div>
         <div id="menuList" class="space-y-2"></div>
       </div>
@@ -767,33 +775,82 @@ async function loadMenuData() {
   renderMenuManage();
 }
 
+let ADMIN_MENU_SEARCH_QUERY = '';
+
+function onMenuSearchChange(val) {
+  ADMIN_MENU_SEARCH_QUERY = (val || '').trim();
+  const clearBtn = document.getElementById('menuSearchClearBtn');
+  if (clearBtn) {
+    if (ADMIN_MENU_SEARCH_QUERY) clearBtn.classList.remove('hidden');
+    else clearBtn.classList.add('hidden');
+  }
+  renderMenuManage();
+}
+
+function clearMenuSearch() {
+  const input = document.getElementById('menuSearchInput');
+  if (input) input.value = '';
+  ADMIN_MENU_SEARCH_QUERY = '';
+  const clearBtn = document.getElementById('menuSearchClearBtn');
+  if (clearBtn) clearBtn.classList.add('hidden');
+  renderMenuManage();
+}
+
 function renderMenuManage() {
-  const filteredMenu = ADMIN_SELECTED_CAT === 'ทั้งหมด'
+  let filteredMenu = ADMIN_SELECTED_CAT === 'ทั้งหมด'
     ? MENU
     : MENU.filter(p => normCat(p.Category) === normCat(ADMIN_SELECTED_CAT));
 
+  if (ADMIN_MENU_SEARCH_QUERY) {
+    const q = ADMIN_MENU_SEARCH_QUERY.toLowerCase();
+    filteredMenu = filteredMenu.filter(p => 
+      (p.Name || '').toLowerCase().includes(q) || 
+      (p.SKU || '').toLowerCase().includes(q) ||
+      (p.Category || '').toLowerCase().includes(q)
+    );
+  }
+
   const headingEl = document.getElementById('menuListHeading');
   if (headingEl) {
-    headingEl.innerHTML = ADMIN_SELECTED_CAT === 'ทั้งหมด'
-      ? `รายการขนมทั้งหมด <span class="text-xs font-normal text-stone-500">(${MENU.length} รายการ)</span>`
-      : `รายการขนมหมวด: <span class="text-[#536D1C] font-extrabold">${esc(ADMIN_SELECTED_CAT)}</span> <span class="text-xs font-normal text-stone-500">(${filteredMenu.length} รายการ)</span>`;
+    const catLabel = ADMIN_SELECTED_CAT === 'ทั้งหมด'
+      ? 'รายการขนมทั้งหมด'
+      : `รายการขนมหมวด: <span class="text-[#536D1C] font-extrabold">${esc(ADMIN_SELECTED_CAT)}</span>`;
+
+    if (ADMIN_MENU_SEARCH_QUERY) {
+      headingEl.innerHTML = `${catLabel} <span class="text-xs font-normal text-stone-500">(พบ ${filteredMenu.length} จาก ${MENU.length} รายการ)</span>`;
+    } else {
+      headingEl.innerHTML = `${catLabel} <span class="text-xs font-normal text-stone-500">(${filteredMenu.length} รายการ)</span>`;
+    }
   }
 
   if (filteredMenu.length === 0) {
-    document.getElementById('menuList').innerHTML = `
-      <div class="bg-white rounded-2xl p-8 border border-dashed border-stone-300 text-center space-y-3">
-        <div class="text-4xl">🍰</div>
-        <div class="font-bold text-stone-800 text-base">
-          ${ADMIN_SELECTED_CAT === 'ทั้งหมด' ? 'ยังไม่มีสินค้าในระบบ' : `ยังไม่มีสินค้าในหมวด "${esc(ADMIN_SELECTED_CAT)}"`}
+    if (ADMIN_MENU_SEARCH_QUERY) {
+      document.getElementById('menuList').innerHTML = `
+        <div class="bg-white rounded-2xl p-8 border border-dashed border-stone-300 text-center space-y-2">
+          <div class="text-4xl mb-1">🔍</div>
+          <div class="font-bold text-stone-800 text-base">ไม่พบรายการขนมที่ตรงกับ "${esc(ADMIN_MENU_SEARCH_QUERY)}"</div>
+          <p class="text-xs text-stone-400">ลองค้นหาด้วยชื่ออื่น หรือรหัส SKU สินค้า</p>
+          <button type="button" onclick="clearMenuSearch()" class="mt-2 text-xs text-blue-600 hover:underline font-semibold cursor-pointer">
+            ล้างคำค้นหา
+          </button>
         </div>
-        <p class="text-xs text-stone-500">
-          ${ADMIN_SELECTED_CAT === 'ทั้งหมด' ? 'กดปุ่มเพิ่มสินค้าใหม่ด้านบนเพื่อเริ่มต้น' : `คุณสามารถเพิ่มสินค้าลงในหมวด "${esc(ADMIN_SELECTED_CAT)}" ได้ทันที`}
-        </p>
-        <button type="button" onclick="openAddProduct('${escAttr(ADMIN_SELECTED_CAT === 'ทั้งหมด' ? '' : ADMIN_SELECTED_CAT)}')" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-sm cursor-pointer">
-          + เพิ่มสินค้า${ADMIN_SELECTED_CAT !== 'ทั้งหมด' ? 'ในหมวด ' + esc(ADMIN_SELECTED_CAT) : 'ใหม่'}
-        </button>
-      </div>
-    `;
+      `;
+    } else {
+      document.getElementById('menuList').innerHTML = `
+        <div class="bg-white rounded-2xl p-8 border border-dashed border-stone-300 text-center space-y-3">
+          <div class="text-4xl">🍰</div>
+          <div class="font-bold text-stone-800 text-base">
+            ${ADMIN_SELECTED_CAT === 'ทั้งหมด' ? 'ยังไม่มีสินค้าในระบบ' : `ยังไม่มีสินค้าในหมวด "${esc(ADMIN_SELECTED_CAT)}"`}
+          </div>
+          <p class="text-xs text-stone-500">
+            ${ADMIN_SELECTED_CAT === 'ทั้งหมด' ? 'กดปุ่มเพิ่มสินค้าใหม่ด้านบนเพื่อเริ่มต้น' : `คุณสามารถเพิ่มสินค้าลงในหมวด "${esc(ADMIN_SELECTED_CAT)}" ได้ทันที`}
+          </p>
+          <button type="button" onclick="openAddProduct('${escAttr(ADMIN_SELECTED_CAT === 'ทั้งหมด' ? '' : ADMIN_SELECTED_CAT)}')" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-sm cursor-pointer">
+            + เพิ่มสินค้า${ADMIN_SELECTED_CAT !== 'ทั้งหมด' ? 'ในหมวด ' + esc(ADMIN_SELECTED_CAT) : 'ใหม่'}
+          </button>
+        </div>
+      `;
+    }
   } else {
     document.getElementById('menuList').innerHTML = filteredMenu.map(p => {
       const prices = (CHANNEL_PRICES && CHANNEL_PRICES[p.SKU]) || {};
