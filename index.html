@@ -383,9 +383,28 @@ function renderProducts(){
     (`${p.Name} ${p.Lang2||''} ${p.SKU}`).toLowerCase().includes(q)
   );
 
-  document.getElementById('products').innerHTML=list.map(p=>`
+  document.getElementById('products').innerHTML=list.map(p=>{
+    let gs = groupsFor(p.SKU);
+    let optionsHtml = '';
+    if(gs.length){
+      optionsHtml = gs.map(g => {
+        let opts = optionsFor(g);
+        return `
+          <div class="mt-2 mb-2" onclick="event.stopPropagation()">
+            <label class="text-xs text-stone-600 font-medium block mb-1">${esc(g.GroupName)}</label>
+            <select id="card_sel_${escAttr(p.SKU)}_${escAttr(g.GroupID)}"
+              class="w-full border border-stone-200 rounded-xl p-2 text-xs bg-white text-stone-700 focus:outline-none focus:border-[#8CB53F]">
+              <option value="">เลือก${esc(g.GroupName)}</option>
+              ${opts.map(o => `<option value="${escAttr(o.OptionID)}">${esc(o.OptionName)}${Number(o.ExtraPrice) > 0 ? ' (+' + money(o.ExtraPrice) + ')' : ''}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    return `
     <article class="bg-white rounded-3xl p-3.5 sm:p-4 border border-[#E7E3DC] shadow-sm flex flex-col justify-between hover:shadow-md transition text-left cursor-pointer group"
-      onclick="chooseProduct('${escAttr(p.SKU)}')">
+      onclick="handleCardClick('${escAttr(p.SKU)}')">
       <div>
         <div class="text-[#89935F] font-serif text-xs sm:text-sm tracking-wider mb-2 font-medium">${esc(p.SKU)}</div>
         <div class="w-full aspect-square rounded-2xl overflow-hidden bg-[#F7F5F0] mb-3 flex items-center justify-center">
@@ -394,7 +413,8 @@ function renderProducts(){
             : '<div class="text-4xl">🍰</div>'}
         </div>
         <h3 class="font-bold text-stone-900 text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem] mb-1">${esc(p.Name)}</h3>
-        <div class="text-xs text-stone-400 font-medium mb-3">${esc(p.Category)}</div>
+        <div class="text-xs text-stone-400 font-medium mb-1">${esc(p.Category)}</div>
+        ${optionsHtml}
       </div>
       <div class="flex items-center justify-between pt-3 border-t border-stone-100 mt-auto">
         <div class="text-stone-900 leading-none">
@@ -402,13 +422,46 @@ function renderProducts(){
           <span class="text-xs text-stone-500 font-normal ml-0.5">บาท</span>
         </div>
         <button type="button" class="bg-[#8CB53F] hover:bg-[#7fa436] text-white font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
-          onclick="event.stopPropagation(); chooseProduct('${escAttr(p.SKU)}')">
+          onclick="event.stopPropagation(); handleCardClick('${escAttr(p.SKU)}')">
           สั่งซื้อ +
         </button>
       </div>
     </article>
-  `).join('') ||
+    `;
+  }).join('') ||
   '<div class="text-stone-500 col-span-full p-8 text-center bg-white rounded-3xl border border-dashed">ไม่มีสินค้าในหมวดนี้</div>';
+}
+
+function handleCardClick(sku){
+  const p=MENU.find(x=>String(x.SKU)===String(sku));
+  if(!p) return;
+  const gs=groupsFor(sku);
+  if(!gs.length){
+    addToCart(p,[]);
+    return;
+  }
+
+  let selectedOpts = [];
+  let allChosen = true;
+  for(const g of gs){
+    const el = document.getElementById(`card_sel_${sku}_${g.GroupID}`);
+    if(el && el.value){
+      const opt = OPTIONS.find(o => String(o.OptionID) === String(el.value));
+      if(opt) selectedOpts.push(opt);
+    } else {
+      allChosen = false;
+    }
+  }
+
+  if(allChosen && selectedOpts.length === gs.length){
+    addToCart(p, selectedOpts);
+    for(const g of gs){
+      const el = document.getElementById(`card_sel_${sku}_${g.GroupID}`);
+      if(el) el.value = '';
+    }
+  } else {
+    chooseProduct(sku);
+  }
 }
 
 function groupsFor(sku){
