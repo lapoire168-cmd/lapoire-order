@@ -1,0 +1,45 @@
+# Netlify configuration for Lapoire Online Ordering & Delivery Web App
+[build]
+  publish = "."
+
+# Route root "/" to the customer online ordering web app (order.html)
+[[redirects]]
+  from = "/"
+  to = "/order.html"
+  status = 200
+
+# Route "/order" and "/delivery" to order.html
+[[redirects]]
+  from = "/order"
+  to = "/order.html"
+  status = 200
+
+[[redirects]]
+  from = "/delivery"
+  to = "/order.html"
+  status = 200
+
+# Keep "/pos" accessible for cashier staff
+[[redirects]]
+  from = "/pos"
+  to = "/index.html"
+  status = 200
+
+# Keep "/admin" accessible for store manager
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+# Security and cache headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
