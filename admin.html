@@ -253,27 +253,49 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <h2 class="text-2xl font-bold">บัญชีรายรับ - รายจ่าย</h2>
           <p class="text-xs text-stone-500">ยอดขายจากบิลหน้าร้านจะถูกบันทึกเป็นรายรับให้อัตโนมัติ</p>
         </div>
-        <button id="btnAddTx" class="bg-[#171716] hover:bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition">
+        <button id="btnAddTx" class="bg-[#171716] hover:bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm transition cursor-pointer">
           + บันทึกรายจ่าย / รายรับ
         </button>
+      </div>
+
+      <!-- แถบเลือกช่วงเวลา: วัน, สัปดาห์, เดือน, ปี, ทั้งหมด -->
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2.5 bg-white p-3 rounded-2xl border shadow-sm">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin" id="accPeriodTabs">
+          <button type="button" onclick="setAccPeriod('TODAY')" id="accBtn_TODAY" class="acc-period-btn px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-stone-100 text-stone-700 hover:bg-stone-200">
+            📅 วันนี้
+          </button>
+          <button type="button" onclick="setAccPeriod('WEEK')" id="accBtn_WEEK" class="acc-period-btn px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-stone-100 text-stone-700 hover:bg-stone-200">
+            📆 สัปดาห์นี้
+          </button>
+          <button type="button" onclick="setAccPeriod('MONTH')" id="accBtn_MONTH" class="acc-period-btn px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-[#171716] text-white shadow-xs">
+            📊 เดือนนี้
+          </button>
+          <button type="button" onclick="setAccPeriod('YEAR')" id="accBtn_YEAR" class="acc-period-btn px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-stone-100 text-stone-700 hover:bg-stone-200">
+            📈 ปีนี้
+          </button>
+          <button type="button" onclick="setAccPeriod('ALL')" id="accBtn_ALL" class="acc-period-btn px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-stone-100 text-stone-700 hover:bg-stone-200">
+            📋 ทั้งหมด
+          </button>
+        </div>
+        <div id="accPeriodLabel" class="text-xs text-stone-500 font-medium shrink-0 px-1"></div>
       </div>
 
       <!-- สรุปตัวเลข 4 ช่อง -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border shadow-sm">
-          <div class="text-stone-500 text-xs font-semibold">รายรับรวมทั้งหมด</div>
+          <div class="text-stone-500 text-xs font-semibold" id="accIncomeLabel">รายรับรวม (เดือนนี้)</div>
           <div id="accIncomeTotal" class="text-2xl font-bold text-green-600 mt-1">฿0.00</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border shadow-sm">
-          <div class="text-stone-500 text-xs font-semibold">รายจ่ายรวมทั้งหมด</div>
+          <div class="text-stone-500 text-xs font-semibold" id="accExpenseLabel">รายจ่ายรวม (เดือนนี้)</div>
           <div id="accExpenseTotal" class="text-2xl font-bold text-red-600 mt-1">฿0.00</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border shadow-sm">
-          <div class="text-stone-500 text-xs font-semibold">กำไรสุทธิ (Net Profit)</div>
+          <div class="text-stone-500 text-xs font-semibold" id="accProfitLabel">กำไรสุทธิ (เดือนนี้)</div>
           <div id="accProfitTotal" class="text-2xl font-bold text-stone-800 mt-1">฿0.00</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border shadow-sm">
-          <div class="text-stone-500 text-xs font-semibold">มูลค่าสต็อกในคลัง</div>
+          <div class="text-stone-500 text-xs font-semibold">มูลค่าสต็อกในคลัง (คงเหลือ)</div>
           <div id="accStockValue" class="text-2xl font-bold text-[#536D1C] mt-1">฿0.00</div>
         </div>
       </div>
@@ -281,8 +303,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <!-- รายการบัญชี -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border overflow-x-auto">
         <div class="flex justify-between items-center mb-3">
-          <h3 class="font-bold text-lg">รายการธุรกรรมการเงิน</h3>
-          <span class="text-xs text-stone-400">แสดงรายการล่าสุด</span>
+          <h3 class="font-bold text-lg" id="txTableTitle">รายการธุรกรรมการเงิน</h3>
+          <span class="text-xs text-stone-400" id="txTableSubtitle">แสดงรายการล่าสุด</span>
+        </div>
         </div>
         <table class="w-full text-left text-sm">
           <thead>
@@ -1984,9 +2007,108 @@ async function loadAccounting() {
   renderAccounting();
 }
 
+let CURRENT_ACC_PERIOD = 'MONTH';
+
+function getAccountingDateRange(period) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const todayStr = `${y}-${m}-${d}`;
+
+  if (period === 'TODAY') {
+    return {
+      label: `วันนี้ (${d}/${m}/${y})`,
+      filter: (txDate) => (txDate || '').slice(0, 10) === todayStr
+    };
+  }
+
+  if (period === 'WEEK') {
+    // Current week: Monday to Sunday
+    const dayOfWeek = now.getDay();
+    const diffToMon = (dayOfWeek === 0 ? -6 : 1) - dayOfWeek;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diffToMon);
+    const monStr = monday.toISOString().slice(0, 10);
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const sunStr = sunday.toISOString().slice(0, 10);
+
+    return {
+      label: `สัปดาห์นี้ (${monStr} ถึง ${sunStr})`,
+      filter: (txDate) => {
+        const dt = (txDate || '').slice(0, 10);
+        return dt >= monStr && dt <= sunStr;
+      }
+    };
+  }
+
+  if (period === 'MONTH') {
+    const monthPrefix = `${y}-${m}`;
+    const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const monthName = thaiMonths[now.getMonth()];
+    return {
+      label: `เดือนนี้ (${monthName} ${y})`,
+      filter: (txDate) => (txDate || '').slice(0, 7) === monthPrefix
+    };
+  }
+
+  if (period === 'YEAR') {
+    const yearPrefix = `${y}`;
+    return {
+      label: `ปีนี้ (${y})`,
+      filter: (txDate) => (txDate || '').slice(0, 4) === yearPrefix
+    };
+  }
+
+  return {
+    label: 'ทั้งหมดทุกช่วงเวลา',
+    filter: () => true
+  };
+}
+
+function setAccPeriod(period) {
+  CURRENT_ACC_PERIOD = period;
+  const periods = ['TODAY', 'WEEK', 'MONTH', 'YEAR', 'ALL'];
+  periods.forEach(p => {
+    const btn = document.getElementById('accBtn_' + p);
+    if (btn) {
+      if (p === period) {
+        btn.className = 'acc-period-btn px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer bg-[#171716] text-white shadow-xs';
+      } else {
+        btn.className = 'acc-period-btn px-4 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer bg-stone-100 text-stone-700 hover:bg-stone-200';
+      }
+    }
+  });
+  renderAccounting();
+}
+
 function renderAccounting() {
-  const income = TRANSACTIONS.filter(t => t.type === 'INCOME').reduce((s, t) => s + Number(t.amount || 0), 0);
-  const expense = TRANSACTIONS.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const rangeInfo = getAccountingDateRange(CURRENT_ACC_PERIOD);
+  const labelEl = document.getElementById('accPeriodLabel');
+  if (labelEl) labelEl.textContent = `ช่วงเวลา: ${rangeInfo.label}`;
+
+  const periodNames = {
+    'TODAY': 'วันนี้',
+    'WEEK': 'สัปดาห์นี้',
+    'MONTH': 'เดือนนี้',
+    'YEAR': 'ปีนี้',
+    'ALL': 'ทั้งหมด'
+  };
+  const pName = periodNames[CURRENT_ACC_PERIOD] || 'ทั้งหมด';
+
+  const incLabel = document.getElementById('accIncomeLabel');
+  if (incLabel) incLabel.textContent = `รายรับรวม (${pName})`;
+  const expLabel = document.getElementById('accExpenseLabel');
+  if (expLabel) expLabel.textContent = `รายจ่ายรวม (${pName})`;
+  const profLabel = document.getElementById('accProfitLabel');
+  if (profLabel) profLabel.textContent = `กำไรสุทธิ (${pName})`;
+
+  const filtered = TRANSACTIONS.filter(t => rangeInfo.filter(t.tx_date));
+
+  const income = filtered.filter(t => t.type === 'INCOME').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const expense = filtered.filter(t => t.type === 'EXPENSE').reduce((s, t) => s + Number(t.amount || 0), 0);
   const profit = income - expense;
   const stockValue = STOCKS.reduce((s, item) => s + (Number(item.current_qty) * Number(item.cost_per_unit || 0)), 0);
 
@@ -1996,24 +2118,27 @@ function renderAccounting() {
   document.getElementById('accProfitTotal').className = `text-2xl font-bold mt-1 ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`;
   document.getElementById('accStockValue').textContent = money(stockValue);
 
+  const subTitleEl = document.getElementById('txTableSubtitle');
+  if (subTitleEl) subTitleEl.textContent = `แสดง ${filtered.length} รายการ (${rangeInfo.label})`;
+
   const tbody = document.getElementById('txTableBody');
-  if (!TRANSACTIONS.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-stone-400">ยังไม่มีรายการบัญชี</td></tr>';
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-stone-400">ยังไม่มีรายการบัญชีในช่วง ${pName} (${rangeInfo.label})</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = TRANSACTIONS.map(t => {
+  tbody.innerHTML = filtered.map(t => {
     const isIncome = t.type === 'INCOME';
     return `
-      <tr class="hover:bg-stone-50 transition">
-        <td class="py-3 text-stone-500">${t.tx_date}</td>
+      <tr class="hover:bg-stone-50 transition border-b border-stone-100 last:border-b-0">
+        <td class="py-3 text-stone-500 font-mono text-xs">${t.tx_date}</td>
         <td class="py-3">
-          <span class="text-xs px-2 py-0.5 rounded-full font-bold ${isIncome ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+          <span class="text-xs px-2.5 py-0.5 rounded-full font-bold ${isIncome ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
             ${isIncome ? 'รายรับ' : 'รายจ่าย'}
           </span>
         </td>
-        <td class="py-3 font-semibold text-stone-800">${t.category}</td>
-        <td class="py-3 text-stone-600 text-xs">${t.note || '-'}</td>
+        <td class="py-3 font-semibold text-stone-800">${esc(t.category)}</td>
+        <td class="py-3 text-stone-600 text-xs">${esc(t.note || '-')}</td>
         <td class="py-3 text-right font-bold ${isIncome ? 'text-green-600' : 'text-red-600'}">
           ${isIncome ? '+' : '−'}${money(t.amount)}
         </td>
