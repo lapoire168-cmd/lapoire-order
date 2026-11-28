@@ -15,27 +15,38 @@
 <style>
 body{font-family:Sarabun,sans-serif;background:#F7F5F0;color:#171716}
 button:disabled{opacity:.5;cursor:not-allowed}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.shake { animation: shake 0.4s ease-in-out; }
 </style>
 </head>
 <body>
 
 <!-- จอหน้าล็อกอิน (Authentication Shield) -->
 <div id="loginScreen" class="fixed inset-0 z-50 bg-[#171716] flex items-center justify-center p-4">
-  <div class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-sm text-center shadow-2xl">
+  <div id="loginCard" class="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-sm text-center shadow-2xl transition">
     <div class="mb-3">
       <img src="images/logo.png" alt="Lapoire" class="h-16 w-auto object-contain mx-auto">
     </div>
     <h2 class="text-2xl font-bold">Lapoire Admin</h2>
-    <p class="text-stone-500 text-sm mt-1 mb-6">กรุณาระบุรหัส PIN เพื่อเข้าสู่ระบบจัดการร้าน</p>
+    <p class="text-stone-500 text-sm mt-1 mb-5">กรุณาระบุรหัส PIN เพื่อเข้าสู่ระบบจัดการร้าน</p>
     
-    <input id="adminPin" type="password" maxlength="6" inputmode="numeric" placeholder="••••" 
-      class="w-full text-center tracking-widest text-3xl font-bold border-2 border-stone-200 rounded-2xl py-3 mb-4 focus:border-[#A8C64A] focus:outline-none">
+    <div class="relative mb-3">
+      <input id="adminPin" type="password" maxlength="8" inputmode="numeric" placeholder="••••" 
+        class="w-full text-center tracking-widest text-3xl font-bold border-2 border-stone-200 rounded-2xl py-3 focus:border-[#A8C64A] focus:outline-none transition">
+    </div>
+
+    <!-- กล่องแจ้งเตือนความปลอดภัย / รหัสผิด / ระงับชั่วคราว -->
+    <div id="loginErrorMsg" class="hidden mb-4 text-xs font-semibold py-2 px-3 rounded-xl transition"></div>
     
-    <button id="btnLogin" class="w-full bg-[#171716] hover:bg-stone-800 text-white rounded-2xl py-3.5 font-bold transition">
+    <button id="btnLogin" class="w-full bg-[#171716] hover:bg-stone-800 text-white rounded-2xl py-3.5 font-bold transition shadow-sm cursor-pointer disabled:opacity-50">
       เข้าสู่ระบบ
     </button>
-    <p class="text-xs text-stone-400 mt-4">รหัสเริ่มต้น: 1234</p>
-    <div class="mt-4 border-t pt-4">
+
+    <div class="mt-5 border-t pt-4">
       <a href="index.html" class="text-xs text-stone-500 hover:text-stone-800 underline">← กลับหน้าขายหน้าร้าน (POS)</a>
     </div>
   </div>
@@ -409,6 +420,45 @@ button:disabled{opacity:.5;cursor:not-allowed}
           </button>
         </div>
       </div>
+
+      <!-- 3. การ์ดความปลอดภัยและรหัส PIN หลังร้าน -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border shadow-sm">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-2xl">🔐</span>
+          <div>
+            <h3 class="font-bold text-base text-stone-900">ความปลอดภัยและรหัส PIN หลังร้าน</h3>
+            <p class="text-xs text-stone-500">เปลี่ยนรหัส PIN สำหรับเข้าใช้งานระบบจัดการ Admin</p>
+          </div>
+        </div>
+
+        <div class="space-y-3.5 max-w-xl">
+          <div class="bg-stone-50 border border-stone-200 text-stone-700 rounded-xl p-3 text-xs leading-relaxed">
+            🛡️ <b>ระบบป้องกันการสุ่มรหัส (Brute-force Protection):</b> ระบบจะระงับการเข้าสู่ระบบ 60 วินาทีอัตโนมัติหากใส่รหัสผิดติดต่อกัน 5 ครั้ง
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">รหัส PIN ปัจจุบัน</label>
+            <input id="setCurrentPin" type="password" maxlength="8" inputmode="numeric" class="w-full border rounded-xl p-2.5 text-sm bg-white tracking-widest font-mono" placeholder="••••">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">รหัส PIN ใหม่ (ตัวเลข 4-8 หลัก)</label>
+              <input id="setNewPin" type="password" maxlength="8" inputmode="numeric" class="w-full border rounded-xl p-2.5 text-sm bg-white tracking-widest font-mono" placeholder="••••">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">ยืนยันรหัส PIN ใหม่</label>
+              <input id="setConfirmPin" type="password" maxlength="8" inputmode="numeric" class="w-full border rounded-xl p-2.5 text-sm bg-white tracking-widest font-mono" placeholder="••••">
+            </div>
+          </div>
+
+          <div id="pinChangeNotice" class="hidden text-xs font-semibold py-2.5 px-3 rounded-xl transition"></div>
+
+          <button id="btnSavePin" onclick="saveAdminPin()" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-6 py-2.5 text-sm font-bold transition shadow-sm cursor-pointer">
+            เปลี่ยนรหัส PIN
+          </button>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -713,9 +763,15 @@ function closeModal(id) {
 }
 
 /* ========================================================
-   AUTHENTICATION LOGIC (รหัส PIN: 1234)
+   AUTHENTICATION & SECURITY LOGIC (Brute-force Protection)
 ======================================================== */
 const PIN_KEY = "lapoire_admin_authenticated";
+const LOCKOUT_KEY = "lapoire_admin_lockout_until";
+const ATTEMPTS_KEY = "lapoire_admin_attempts";
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 60 * 1000; // ระงับ 60 วินาที
+
+let lockoutTimerInterval = null;
 
 function checkAuth() {
   if (sessionStorage.getItem(PIN_KEY) === "true") {
@@ -725,19 +781,119 @@ function checkAuth() {
   } else {
     document.getElementById('loginScreen').classList.remove('hidden');
     document.getElementById('mainDashboard').classList.add('hidden');
+    checkLockoutStatus();
   }
 }
 
-document.getElementById('btnLogin').onclick = () => {
-  const pin = document.getElementById('adminPin').value.trim();
-  if (pin === "1234") {
+function checkLockoutStatus() {
+  const lockoutUntil = parseInt(localStorage.getItem(LOCKOUT_KEY) || '0', 10);
+  const now = Date.now();
+  const pinInput = document.getElementById('adminPin');
+  const btnLogin = document.getElementById('btnLogin');
+  const errMsg = document.getElementById('loginErrorMsg');
+
+  if (lockoutUntil > now) {
+    const remainingSeconds = Math.ceil((lockoutUntil - now) / 1000);
+    pinInput.disabled = true;
+    btnLogin.disabled = true;
+    errMsg.className = 'mb-4 text-xs font-semibold py-2.5 px-3 rounded-xl bg-red-100 text-red-700 border border-red-200 block';
+    errMsg.innerHTML = `🔒 <b>ระงับการเข้าสู่ระบบชั่วคราว</b><br>ใส่รหัสผิดเกินกำหนด กรุณารออีก <span id="lockoutTimer">${remainingSeconds}</span> วินาที`;
+
+    if (!lockoutTimerInterval) {
+      lockoutTimerInterval = setInterval(() => {
+        const remaining = Math.ceil((parseInt(localStorage.getItem(LOCKOUT_KEY) || '0', 10) - Date.now()) / 1000);
+        const timerSpan = document.getElementById('lockoutTimer');
+        if (timerSpan) timerSpan.textContent = remaining;
+        if (remaining <= 0) {
+          clearInterval(lockoutTimerInterval);
+          lockoutTimerInterval = null;
+          localStorage.removeItem(LOCKOUT_KEY);
+          localStorage.removeItem(ATTEMPTS_KEY);
+          pinInput.disabled = false;
+          btnLogin.disabled = false;
+          errMsg.className = 'hidden';
+          errMsg.innerHTML = '';
+          pinInput.focus();
+        }
+      }, 1000);
+    }
+    return true;
+  } else {
+    if (lockoutTimerInterval) {
+      clearInterval(lockoutTimerInterval);
+      lockoutTimerInterval = null;
+    }
+    pinInput.disabled = false;
+    btnLogin.disabled = false;
+    return false;
+  }
+}
+
+async function getStoredAdminPin() {
+  try {
+    if (db) {
+      const { data, error } = await db.from('settings').select('value').eq('key', 'AdminPin').maybeSingle();
+      if (!error && data && data.value) {
+        return String(data.value).trim();
+      }
+    }
+  } catch(e) {
+    console.warn('Could not query AdminPin from db:', e);
+  }
+  return "1234";
+}
+
+async function handleLogin() {
+  if (checkLockoutStatus()) return;
+
+  const pinInput = document.getElementById('adminPin');
+  const card = document.getElementById('loginCard');
+  const errMsg = document.getElementById('loginErrorMsg');
+  const btn = document.getElementById('btnLogin');
+  const pin = pinInput.value.trim();
+
+  if (!pin) {
+    errMsg.className = 'mb-4 text-xs font-semibold py-2 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 block';
+    errMsg.textContent = 'กรุณาระบุรหัส PIN';
+    pinInput.focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'กำลังตรวจสอบ...';
+
+  const correctPin = await getStoredAdminPin();
+  btn.disabled = false;
+  btn.textContent = 'เข้าสู่ระบบ';
+
+  if (pin === correctPin) {
+    localStorage.removeItem(ATTEMPTS_KEY);
+    localStorage.removeItem(LOCKOUT_KEY);
+    errMsg.className = 'hidden';
+    pinInput.value = '';
     sessionStorage.setItem(PIN_KEY, "true");
     checkAuth();
   } else {
-    alert("รหัส PIN ไม่ถูกต้อง (รหัสเริ่มต้นคือ 1234)");
-    document.getElementById('adminPin').value = "";
+    let attempts = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10) + 1;
+    localStorage.setItem(ATTEMPTS_KEY, attempts.toString());
+
+    pinInput.value = '';
+    card.classList.add('shake');
+    setTimeout(() => card.classList.remove('shake'), 450);
+
+    if (attempts >= MAX_ATTEMPTS) {
+      localStorage.setItem(LOCKOUT_KEY, (Date.now() + LOCKOUT_DURATION_MS).toString());
+      checkLockoutStatus();
+    } else {
+      const remaining = MAX_ATTEMPTS - attempts;
+      errMsg.className = 'mb-4 text-xs font-semibold py-2 px-3 rounded-xl bg-red-50 text-red-600 border border-red-200 block';
+      errMsg.textContent = `รหัส PIN ไม่ถูกต้อง (เหลือโอกาสอีก ${remaining} ครั้ง)`;
+      pinInput.focus();
+    }
   }
-};
+}
+
+document.getElementById('btnLogin').onclick = handleLogin;
 
 document.getElementById('btnLogout').onclick = () => {
   sessionStorage.removeItem(PIN_KEY);
@@ -745,7 +901,7 @@ document.getElementById('btnLogout').onclick = () => {
 };
 
 document.getElementById('adminPin').addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') document.getElementById('btnLogin').click();
+  if (e.key === 'Enter') handleLogin();
 });
 
 /* ========================================================
@@ -1405,6 +1561,68 @@ async function saveShopSettings() {
       btn.disabled = false;
       btn.textContent = 'บันทึกข้อมูลร้านค้า';
     }
+  }
+}
+
+async function saveAdminPin() {
+  if (!db) return alert('ไม่พบการเชื่อมต่อฐานข้อมูล');
+  const currentPinInput = document.getElementById('setCurrentPin');
+  const newPinInput = document.getElementById('setNewPin');
+  const confirmPinInput = document.getElementById('setConfirmPin');
+  const notice = document.getElementById('pinChangeNotice');
+  const btn = document.getElementById('btnSavePin');
+
+  const currentPin = currentPinInput.value.trim();
+  const newPin = newPinInput.value.trim();
+  const confirmPin = confirmPinInput.value.trim();
+
+  if (!currentPin || !newPin || !confirmPin) {
+    notice.className = 'text-xs font-semibold py-2.5 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 block';
+    notice.textContent = 'กรุณากรอกข้อมูลรหัส PIN ให้ครบทุกช่อง';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังตรวจสอบ...';
+
+  try {
+    const actualPin = await getStoredAdminPin();
+    if (currentPin !== actualPin) {
+      notice.className = 'text-xs font-semibold py-2.5 px-3 rounded-xl bg-red-50 text-red-600 border border-red-200 block';
+      notice.textContent = 'รหัส PIN ปัจจุบันไม่ถูกต้อง';
+      currentPinInput.focus();
+      return;
+    }
+
+    if (!/^\d{4,8}$/.test(newPin)) {
+      notice.className = 'text-xs font-semibold py-2.5 px-3 rounded-xl bg-red-50 text-red-600 border border-red-200 block';
+      notice.textContent = 'รหัส PIN ใหม่ต้องเป็นตัวเลข 4 - 8 หลักเท่านั้น';
+      newPinInput.focus();
+      return;
+    }
+
+    if (newPin !== confirmPin) {
+      notice.className = 'text-xs font-semibold py-2.5 px-3 rounded-xl bg-red-50 text-red-600 border border-red-200 block';
+      notice.textContent = 'รหัส PIN ใหม่และช่องยืนยันรหัสไม่ตรงกัน';
+      confirmPinInput.focus();
+      return;
+    }
+
+    btn.textContent = '⏳ กำลังบันทึก...';
+    const { error } = await db.from('settings').upsert({ key: 'AdminPin', value: newPin });
+    if (error) throw error;
+
+    notice.className = 'text-xs font-semibold py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 block';
+    notice.textContent = '✓ เปลี่ยนรหัส PIN สำเร็จเรียบร้อยแล้ว';
+    currentPinInput.value = '';
+    newPinInput.value = '';
+    confirmPinInput.value = '';
+  } catch(e) {
+    notice.className = 'text-xs font-semibold py-2.5 px-3 rounded-xl bg-red-50 text-red-600 border border-red-200 block';
+    notice.textContent = 'เกิดข้อผิดพลาด: ' + (e.message || e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'เปลี่ยนรหัส PIN';
   }
 }
 
