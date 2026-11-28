@@ -156,7 +156,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 
 <script>
-let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],CART=[];
+let BOOT=null,MENU=[],CATEGORIES=[],GROUPS=[],OPTIONS=[],CART=[],STOCKS=[];
 let selectedCategory='ทั้งหมด',paymentType='QR',configProduct=null,configSelections={};
 
 const money=n=>'฿'+Number(n||0).toLocaleString('th-TH',{
@@ -198,12 +198,13 @@ async function callServer(fn,...args){
   if(!db) throw new Error("ไม่พบการเชื่อมต่อ Supabase Client");
 
   if(fn === 'getBootData'){
-    const [resMenu, resCat, resGrp, resOpt, resSet] = await Promise.all([
+    const [resMenu, resCat, resGrp, resOpt, resSet, resStock] = await Promise.all([
       db.from('menu').select('*').order('sort_order', {ascending:true}),
       db.from('categories').select('*').order('sort_order', {ascending:true}),
       db.from('option_groups').select('*').order('sort_order', {ascending:true}),
       db.from('product_options').select('*').order('sort_order', {ascending:true}),
-      db.from('settings').select('*')
+      db.from('settings').select('*'),
+      db.from('stocks').select('*')
     ]);
 
     if(resMenu.error) throw resMenu.error;
@@ -245,6 +246,13 @@ async function callServer(fn,...args){
         OptionID: r.option_id, SKU: r.sku, GroupID: r.group_id,
         OptionGroup: r.option_group, OptionName: r.option_name,
         ExtraPrice: Number(r.extra_price), Active: r.active, SortOrder: r.sort_order
+      })),
+      stocks: (resStock?.data || []).map(r => ({
+        id: r.id, item_name: r.item_name, sku: r.sku || '',
+        category: r.category, unit: r.unit,
+        current_qty: Number(r.current_qty || 0),
+        min_qty: Number(r.min_qty || 0),
+        cost_per_unit: Number(r.cost_per_unit || 0)
       })),
       settings: settings,
       invoice: nextInvoice
@@ -336,6 +344,7 @@ async function boot(){
     CATEGORIES = BOOT.categories||[];
     GROUPS = BOOT.groups||[];
     OPTIONS = BOOT.options||[];
+    STOCKS = BOOT.stocks||[];
 
     renderCategories();
     renderProducts();
@@ -344,6 +353,16 @@ async function boot(){
   }catch(e){
     showError(e);
   }
+}
+
+function getStockFor(sku){
+  if(!sku || !STOCKS.length) return null;
+  return STOCKS.find(s => s.sku && String(s.sku).trim() === String(sku).trim()) || null;
+}
+
+function isOutOfStock(sku){
+  const s = getStockFor(sku);
+  return s !== null && Number(s.current_qty) <= 0;
 }
 
 function renderCategories(){
@@ -389,6 +408,9 @@ function renderProducts(){
   );
 
   document.getElementById('products').innerHTML=list.map(p=>{
+    const stock = getStockFor(p.SKU);
+    const outOfStock = stock !== null && Number(stock.current_qty) <= 0;
+
     let gs = groupsFor(p.SKU);
     let optionsHtml = '';
     if(gs.length){
@@ -397,8 +419,8 @@ function renderProducts(){
         return `
           <div class="mt-2 mb-2" onclick="event.stopPropagation()">
             <label class="text-xs text-stone-600 font-medium block mb-1">${esc(g.GroupName)}</label>
-            <select id="card_sel_${escAttr(p.SKU)}_${escAttr(g.GroupID)}"
-              class="w-full border border-stone-200 rounded-xl p-2 text-xs bg-white text-stone-700 focus:outline-none focus:border-[#8CB53F]">
+            <select id="card_sel_${escAttr(p.SKU)}_${escAttr(g.GroupID)}" ${outOfStock ? 'disabled' : ''}
+              class="w-full border border-stone-200 rounded-xl p-2 text-xs bg-white text-stone-700 focus:outline-none focus:border-[#8CB53F] ${outOfStock ? 'opacity-50 cursor-not-allowed' : ''}">
               <option value="">เลือก${esc(g.GroupName)}</option>
               ${opts.map(o => `<option value="${escAttr(o.OptionID)}">${esc(o.OptionName)}${Number(o.ExtraPrice) > 0 ? ' (+' + money(o.ExtraPrice) + ')' : ''}</option>`).join('')}
             </select>
@@ -408,16 +430,32 @@ function renderProducts(){
     }
 
     return `
-    <article class="bg-white rounded-3xl p-3.5 sm:p-4 border border-[#E7E3DC] shadow-sm flex flex-col justify-between hover:shadow-md transition text-left cursor-pointer group"
-      onclick="handleCardClick('${escAttr(p.SKU)}')">
+    <article class="bg-white rounded-3xl p-3.5 sm:p-4 border border-[#E7E3DC] shadow-sm flex flex-col justify-between hover:shadow-md transition text-left ${outOfStock ? 'opacity-85' : 'cursor-pointer group'}"
+      onclick="${outOfStock ? '' : `handleCardClick('${escAttr(p.SKU)}')`}">
       <div>
-        <div class="text-[#89935F] font-serif text-xs sm:text-sm tracking-wider mb-2 font-medium">${esc(p.SKU)}</div>
-        <div class="w-full aspect-square rounded-2xl overflow-hidden bg-[#F7F5F0] mb-3 flex items-center justify-center">
-          ${p.Image
-            ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" alt="${escAttr(p.Name)}">`
-            : '<div class="text-4xl">🍰</div>'}
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[#89935F] font-serif text-xs sm:text-sm tracking-wider font-medium">${esc(p.SKU)}</span>
+          ${stock ? (outOfStock
+            ? `<span class="text-[11px] font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded-full">หมด</span>`
+            : (Number(stock.current_qty) <= Number(stock.min_qty)
+              ? `<span class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">เหลือ ${Number(stock.current_qty)} ${esc(stock.unit || 'ชิ้น')}</span>`
+              : `<span class="text-[11px] text-stone-400">คงเหลือ ${Number(stock.current_qty)}</span>`
+            )
+          ) : ''}
         </div>
-        <h3 class="font-bold text-stone-900 text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem] mb-1">${esc(p.Name)}</h3>
+        <div class="w-full aspect-square rounded-2xl overflow-hidden bg-[#F7F5F0] mb-3 flex items-center justify-center relative">
+          ${p.Image
+            ? `<img src="${escAttr(p.Image)}" class="w-full h-full object-cover transition duration-300 ${outOfStock ? 'filter grayscale contrast-75 brightness-75 opacity-50' : 'group-hover:scale-105'}" loading="lazy" alt="${escAttr(p.Name)}">`
+            : `<div class="text-4xl ${outOfStock ? 'grayscale opacity-40' : ''}">🍰</div>`}
+          ${outOfStock ? `
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center rounded-2xl">
+              <span class="bg-red-600/90 text-white font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-md tracking-wider">
+                หมด
+              </span>
+            </div>
+          ` : ''}
+        </div>
+        <h3 class="font-bold ${outOfStock ? 'text-stone-500' : 'text-stone-900'} text-sm sm:text-base leading-snug line-clamp-2 min-h-[2.5rem] mb-1">${esc(p.Name)}</h3>
         <div class="text-xs text-stone-400 font-medium mb-1">${esc(p.Category)}</div>
         ${optionsHtml}
       </div>
@@ -426,10 +464,16 @@ function renderProducts(){
           <span class="font-bold text-base sm:text-lg">${p.Price}</span>
           <span class="text-xs text-stone-500 font-normal ml-0.5">บาท</span>
         </div>
-        <button type="button" class="bg-[#8CB53F] hover:bg-[#7fa436] text-white font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
-          onclick="event.stopPropagation(); handleCardClick('${escAttr(p.SKU)}')">
-          สั่งซื้อ +
-        </button>
+        ${outOfStock ? `
+          <button type="button" disabled class="bg-stone-200 text-stone-400 font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 rounded-xl cursor-not-allowed">
+            สินค้าหมด
+          </button>
+        ` : `
+          <button type="button" class="bg-[#8CB53F] hover:bg-[#7fa436] text-white font-bold text-xs sm:text-sm px-3 sm:px-3.5 py-1.5 rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
+            onclick="event.stopPropagation(); handleCardClick('${escAttr(p.SKU)}')">
+            สั่งซื้อ +
+          </button>
+        `}
       </div>
     </article>
     `;
@@ -438,6 +482,10 @@ function renderProducts(){
 }
 
 function handleCardClick(sku){
+  if(isOutOfStock(sku)){
+    alert('ขออภัย สินค้ารายการนี้หมดแล้ว');
+    return;
+  }
   const p=MENU.find(x=>String(x.SKU)===String(sku));
   if(!p) return;
   const gs=groupsFor(sku);
@@ -488,6 +536,10 @@ function optionsFor(g){
 }
 
 function chooseProduct(sku){
+  if(isOutOfStock(sku)){
+    alert('ขออภัย สินค้ารายการนี้หมดแล้ว');
+    return;
+  }
   const p=MENU.find(x=>String(x.SKU)===String(sku));
   if(!p)return;
 
@@ -587,8 +639,21 @@ document.getElementById('addConfigured').onclick=()=>{
 };
 
 function addToCart(p,opts){
+  const stock = getStockFor(p.SKU);
   let key=JSON.stringify(opts.map(o=>o.optionId).sort());
   let found=CART.find(x=>x.sku===p.SKU&&x.optionKey===key);
+
+  if(stock){
+    const curTotalInCart = CART.filter(x=>x.sku===p.SKU).reduce((s,x)=>s+x.qty,0);
+    if(Number(stock.current_qty) <= 0){
+      alert(`ขออภัย สินค้า "${p.Name}" หมดแล้ว`);
+      return;
+    }
+    if(curTotalInCart + 1 > Number(stock.current_qty)){
+      alert(`สินค้า "${p.Name}" มีในคลังเพียง ${stock.current_qty} ${stock.unit || 'ชิ้น'}`);
+      return;
+    }
+  }
 
   if(found){
     found.qty++;
@@ -643,6 +708,17 @@ function renderCart(){
 }
 
 function qty(i,d){
+  if(d > 0){
+    const it = CART[i];
+    const stock = getStockFor(it.sku);
+    if(stock){
+      const curTotalInCart = CART.filter(x=>x.sku===it.sku).reduce((s,x)=>s+x.qty,0);
+      if(curTotalInCart + 1 > Number(stock.current_qty)){
+        alert(`สินค้า "${it.name}" มีในคลังคงเหลือเพียง ${stock.current_qty} ${stock.unit || 'ชิ้น'}`);
+        return;
+      }
+    }
+  }
   CART[i].qty+=d;
   if(CART[i].qty<=0) CART.splice(i,1);
   renderCart();
