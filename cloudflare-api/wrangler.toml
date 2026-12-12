@@ -1,0 +1,8 @@
+name = "lapoire-api"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lapoire-db"
+database_id = "033eb1da-55d9-4d01-90fd-5c9c198a8ba8"
