@@ -351,6 +351,22 @@
             </a>
           </div>
 
+          <!-- Paste Map Link (for ordering for someone else) -->
+          <div class="bg-white rounded-2xl p-2.5 border border-stone-200/80 space-y-1.5">
+            <label for="mapLinkInput" class="block text-[11px] font-bold text-stone-700">
+              🔗 วางลิงก์แผนที่ (Google Maps / Apple Maps) หรือพิกัด
+            </label>
+            <div class="flex gap-1.5">
+              <input type="text" id="mapLinkInput" placeholder="วางลิงก์แผนที่ หรือพิกัด เช่น 13.7563, 100.5018"
+                class="flex-1 min-w-0 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-400 focus:bg-white focus:outline-none">
+              <button type="button" id="btnApplyMapLink" onclick="applyMapLink()"
+                class="shrink-0 bg-stone-900 hover:bg-stone-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition cursor-pointer active:scale-95 disabled:opacity-50">
+                ดึงตำแหน่ง
+              </button>
+            </div>
+            <div id="mapLinkFeedback" class="hidden text-[11px] leading-snug"></div>
+          </div>
+
           <!-- Expandable Leaflet Map Container -->
           <div id="mapPickerWrapper" class="hidden border border-stone-200 rounded-2xl overflow-hidden shadow-inner bg-white">
             <div id="leafletMapContainer" class="w-full h-52 bg-stone-100 z-10"></div>
@@ -373,12 +389,25 @@
           </div>
         </div>
 
+        <!-- Pickup Time Input (Show only if Pickup at Store) -->
+        <div id="pickupTimeContainer" class="hidden bg-stone-50/70 rounded-3xl p-3.5 border border-stone-200/90 shadow-xs space-y-1.5">
+          <label for="custPickupTime" class="block text-xs font-bold text-stone-800">
+            🕒 เวลาที่จะมารับสินค้าที่ร้าน <span class="text-red-500">*</span>
+          </label>
+          <input type="time" id="custPickupTime"
+            class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-stone-900 focus:ring-2 focus:ring-red-400 focus:outline-none">
+          <p class="text-[11px] text-stone-400">ระบุเวลาโดยประมาณ เพื่อให้ร้านเตรียมขนมให้พร้อมรับ</p>
+        </div>
+
         <!-- Order Note -->
         <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">ข้อความเพิ่มเติมถึงร้าน / ไรเดอร์</label>
+          <label id="custOrderNoteLabel" class="block text-xs font-bold text-stone-700 mb-1">ข้อความเพิ่มเติมถึงร้าน / ไรเดอร์</label>
           <input type="text" id="custOrderNote" placeholder="เช่น วางไว้หน้าบ้าน, โทรบอกเมื่อถึง ฯลฯ"
             class="w-full border border-stone-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-red-400 focus:outline-none">
         </div>
+
+        <!-- Delivery Rule / Out-of-Range Alert Box -->
+        <div id="deliveryRuleAlertBox" class="hidden rounded-2xl p-3 border text-xs space-y-2"></div>
 
         <!-- Total Breakdown -->
         <div class="bg-stone-50 rounded-2xl p-3 border space-y-1.5 text-xs text-stone-600">
@@ -388,11 +417,14 @@
           </div>
           <div class="flex justify-between">
             <span>ค่าบริการจัดส่ง</span>
-            <span id="summaryDeliveryFee" class="font-semibold text-emerald-600">ฟรี (โปรโมชั่น)</span>
+            <span id="summaryDeliveryFee" class="font-semibold text-emerald-600">฿0.00</span>
           </div>
           <div class="flex justify-between font-bold text-base text-stone-900 border-t pt-1.5 mt-1">
             <span>ยอดชำระสุทธิ</span>
             <span id="summaryGrandTotal" class="text-red-600 text-lg">฿0.00</span>
+          </div>
+          <div id="deliveryRateInfoHint" class="text-[10px] text-stone-400 pt-1 border-t border-stone-200/70 leading-relaxed">
+            ค่าส่งเดลิเวอรี่ (ขั้นต่ำ 100฿): 0–6 กม. 39฿ (ครบ 200฿ เหลือ 25฿) · 7–13 กม. 70฿ (ครบ 200฿ เหลือ 59฿) · เกิน 13 กม. ติดต่อร้าน
           </div>
         </div>
 
@@ -670,7 +702,112 @@ let CURRENT_DELIVERY_TYPE = 'DELIVERY'; // 'DELIVERY' | 'PICKUP'
 let CURRENT_PAYMENT_METHOD = 'QR';      // พร้อมเพย์ QR เท่านั้น
 let ATTACHED_SLIP_BASE64 = '';
 let CURRENT_GPS = null; // { lat, lng }
+let PASTED_MAP_LINK = '';
 let LEAFLET_MAP = null;
+
+const SHOP_COORDS = { lat: 14.5990908, lng: 100.4436153 };
+const SHOP_FACEBOOK_URL = 'https://www.facebook.com/lapoire168';
+
+function getLineOaUrl() {
+  return (typeof BOOT !== 'undefined' && BOOT?.settings?.LineOA && String(BOOT.settings.LineOA).trim())
+    ? String(BOOT.settings.LineOA).trim()
+    : 'https://line.me/R/ti/p/@lapoire';
+}
+
+function calcDistanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function calculateDeliveryShipping(subtotal) {
+  if (CURRENT_DELIVERY_TYPE !== 'DELIVERY') {
+    return { status: 'PICKUP', fee: 0, distanceKm: null };
+  }
+  const dist = CURRENT_GPS ? calcDistanceKm(SHOP_COORDS.lat, SHOP_COORDS.lng, CURRENT_GPS.lat, CURRENT_GPS.lng) : null;
+  if (subtotal < 100) {
+    return { status: 'BELOW_MIN', fee: 0, minOrder: 100, distanceKm: dist };
+  }
+  if (dist === null) {
+    return { status: 'NO_GPS', fee: 0, distanceKm: null };
+  }
+  if (dist > 13) {
+    return { status: 'OUT_OF_RANGE', fee: 0, distanceKm: dist };
+  }
+  if (dist <= 6) {
+    return { status: 'OK', fee: subtotal >= 200 ? 25 : 39, distanceKm: dist };
+  }
+  return { status: 'OK', fee: subtotal >= 200 ? 59 : 70, distanceKm: dist };
+}
+
+function updateDeliverySummaryUI() {
+  const subtotal = Math.round(getCartSubtotal() * 100) / 100;
+  const shipping = calculateDeliveryShipping(subtotal);
+  const feeEl = document.getElementById('summaryDeliveryFee');
+  const grandEl = document.getElementById('summaryGrandTotal');
+  const submitAmtEl = document.getElementById('btnSubmitAmount');
+  const alertBox = document.getElementById('deliveryRuleAlertBox');
+  const hintEl = document.getElementById('deliveryRateInfoHint');
+
+  if (hintEl) {
+    hintEl.classList.toggle('hidden', CURRENT_DELIVERY_TYPE !== 'DELIVERY');
+  }
+
+  if (alertBox) {
+    if (shipping.status === 'BELOW_MIN') {
+      const lack = Math.max(0, 100 - subtotal);
+      alertBox.className = 'rounded-2xl p-3 border border-amber-300 bg-amber-50 text-amber-900 text-xs space-y-1';
+      alertBox.innerHTML = `<div class="font-bold">⚠️ ยอดสั่งซื้อขั้นต่ำสำหรับการจัดส่ง: 100 บาท</div><div>ขาดอีก <b>${lack.toLocaleString()} บาท</b> (หรือเลือก <b>รับสินค้าเอง</b> ที่ร้าน ไม่มีค่าจัดส่งและไม่มีขั้นต่ำค่ะ)</div>`;
+      alertBox.classList.remove('hidden');
+    } else if (shipping.status === 'OUT_OF_RANGE') {
+      const lineUrl = getLineOaUrl();
+      alertBox.className = 'rounded-2xl p-3.5 border border-red-300 bg-red-50 text-red-900 text-xs space-y-2';
+      alertBox.innerHTML = `
+        <div class="font-bold">⚠️ ระยะทางจัดส่งเกิน 13 กม. (ประมาณ ${shipping.distanceKm.toFixed(1)} กม.)</div>
+        <div>อยู่นอกเขตจัดส่งอัตโนมัติ กรุณาติดต่อร้านค้าผ่านทาง LINE OA หรือ Facebook ร้านเพื่อสอบถามค่าจัดส่งค่ะ</div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <a href="${escapeAttr(lineUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-[#06C755] hover:bg-[#05b34c] text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow-2xs">
+            💬 ติดต่อทาง LINE OA ↗
+          </a>
+          <a href="${SHOP_FACEBOOK_URL}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow-2xs">
+            📘 Facebook ร้าน ↗
+          </a>
+        </div>
+      `;
+      alertBox.classList.remove('hidden');
+    } else {
+      alertBox.classList.add('hidden');
+      alertBox.innerHTML = '';
+    }
+  }
+
+  if (feeEl) {
+    if (shipping.status === 'PICKUP') {
+      feeEl.textContent = 'ฟรี (รับที่ร้าน)';
+      feeEl.className = 'font-semibold text-emerald-600';
+    } else if (shipping.status === 'OUT_OF_RANGE') {
+      feeEl.textContent = 'ติดต่อร้าน (> 13 กม.)';
+      feeEl.className = 'font-bold text-red-600';
+    } else if (shipping.status === 'NO_GPS') {
+      feeEl.textContent = 'รอปักหมุด GPS เพื่อคำนวณ';
+      feeEl.className = 'font-semibold text-stone-500';
+    } else if (shipping.status === 'BELOW_MIN') {
+      feeEl.textContent = 'ขั้นต่ำ 100 บาท';
+      feeEl.className = 'font-semibold text-amber-600';
+    } else {
+      feeEl.textContent = `฿${shipping.fee.toFixed(2)} (${shipping.distanceKm.toFixed(1)} กม.)`;
+      feeEl.className = 'font-bold text-stone-900';
+    }
+  }
+
+  const grandTotal = subtotal + (shipping.status === 'OK' ? shipping.fee : 0);
+  if (grandEl) grandEl.textContent = `฿${grandTotal.toFixed(2)}`;
+  if (submitAmtEl) submitAmtEl.textContent = `฿${grandTotal.toFixed(2)}`;
+}
 let LEAFLET_MARKER = null;
 
 // Active Option Configuration (ระบบเดียวกับ index.html)
@@ -1428,10 +1565,7 @@ function renderCartModal() {
   }).join('');
 
   document.getElementById('summarySubtotal').textContent = `฿${subtotal.toFixed(2)}`;
-  document.getElementById('summaryGrandTotal').textContent = `฿${subtotal.toFixed(2)}`;
-  if (document.getElementById('btnSubmitAmount')) {
-    document.getElementById('btnSubmitAmount').textContent = `฿${subtotal.toFixed(2)}`;
-  }
+  updateDeliverySummaryUI();
 }
 
 function setDeliveryType(type) {
@@ -1439,16 +1573,26 @@ function setDeliveryType(type) {
   const btnDel = document.getElementById('btnTypeDelivery');
   const btnPic = document.getElementById('btnTypePickup');
   const addressContainer = document.getElementById('addressFieldContainer');
+  const pickupTimeContainer = document.getElementById('pickupTimeContainer');
+  const noteLabel = document.getElementById('custOrderNoteLabel');
+  const noteInput = document.getElementById('custOrderNote');
 
   if (type === 'DELIVERY') {
     if (btnDel) btnDel.className = 'py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border-red-500 bg-red-50 text-red-700 shadow-2xs';
     if (btnPic) btnPic.className = 'py-2.5 px-3 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-50 flex items-center justify-center gap-1.5 transition cursor-pointer';
     if (addressContainer) addressContainer.classList.remove('hidden');
+    if (pickupTimeContainer) pickupTimeContainer.classList.add('hidden');
+    if (noteLabel) noteLabel.textContent = 'ข้อความเพิ่มเติมถึงร้าน / ไรเดอร์';
+    if (noteInput) noteInput.placeholder = 'เช่น วางไว้หน้าบ้าน, โทรบอกเมื่อถึง ฯลฯ';
   } else {
     if (btnPic) btnPic.className = 'py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border-red-500 bg-red-50 text-red-700 shadow-2xs';
     if (btnDel) btnDel.className = 'py-2.5 px-3 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-50 flex items-center justify-center gap-1.5 transition cursor-pointer';
     if (addressContainer) addressContainer.classList.add('hidden');
+    if (pickupTimeContainer) pickupTimeContainer.classList.remove('hidden');
+    if (noteLabel) noteLabel.textContent = 'รายละเอียดเพิ่มเติมถึงร้านค้า';
+    if (noteInput) noteInput.placeholder = 'เช่น แยกถุง, รับช้อนส้อม, ไม่รับถุงพลาสติก ฯลฯ';
   }
+  updateDeliverySummaryUI();
 }
 
 function previewSlip(input) {
@@ -1497,8 +1641,8 @@ function getCurrentGpsLocation() {
       if (btnText) btnText.textContent = "ปักหมุดแล้ว ✓";
       if (btnIcon) { btnIcon.className = ""; btnIcon.textContent = "📍"; }
       console.warn("GPS Location Error:", error);
-      const defaultLat = CURRENT_GPS ? CURRENT_GPS.lat : 13.7563;
-      const defaultLng = CURRENT_GPS ? CURRENT_GPS.lng : 100.5018;
+      const defaultLat = CURRENT_GPS ? CURRENT_GPS.lat : SHOP_COORDS.lat;
+      const defaultLng = CURRENT_GPS ? CURRENT_GPS.lng : SHOP_COORDS.lng;
       setGpsCoordinates(defaultLat, defaultLng, true);
       openMapPicker();
       showToast("กรุณาขยับหมุดบนแผนที่เพื่อระบุจุดส่งได้เลยค่ะ");
@@ -1532,11 +1676,12 @@ function toggleMapPicker() {
 
 function setGpsCoordinates(lat, lng, autoFillAddress = false) {
   CURRENT_GPS = { lat, lng };
+  const distKm = calcDistanceKm(SHOP_COORDS.lat, SHOP_COORDS.lng, lat, lng);
 
   // Cart GPS elements (แสดงผลตามรูปที่กำหนด)
   const coordsDisplay = document.getElementById('gpsCoordsDisplay');
   if (coordsDisplay) {
-    coordsDisplay.textContent = `พิกัด GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    coordsDisplay.textContent = `พิกัด GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (ห่างจากร้าน ~${distKm.toFixed(1)} กม.)`;
     coordsDisplay.classList.remove('hidden');
   }
 
@@ -1580,11 +1725,12 @@ function setGpsCoordinates(lat, lng, autoFillAddress = false) {
   }
 
   updateMapMarker(lat, lng);
+  updateDeliverySummaryUI();
 }
 
 function initLeafletMap() {
-  const defaultLat = CURRENT_GPS ? CURRENT_GPS.lat : 13.7563;
-  const defaultLng = CURRENT_GPS ? CURRENT_GPS.lng : 100.5018;
+  const defaultLat = CURRENT_GPS ? CURRENT_GPS.lat : SHOP_COORDS.lat;
+  const defaultLng = CURRENT_GPS ? CURRENT_GPS.lng : SHOP_COORDS.lng;
 
   setTimeout(() => {
     if (!LEAFLET_MAP) {
@@ -1621,6 +1767,163 @@ function updateMapMarker(lat, lng) {
   }
 }
 
+function extractCoordsFromMapInput(raw) {
+  if (!raw) return null;
+  let text = String(raw).trim();
+  try { text = decodeURIComponent(text); } catch (e) {}
+
+  const isValid = (lat, lng) =>
+    !isNaN(lat) && !isNaN(lng) &&
+    lat >= -90 && lat <= 90 &&
+    lng >= -180 && lng <= 180 &&
+    (Math.abs(lat) > 0.01 || Math.abs(lng) > 0.01);
+
+  // 1. Google Maps !3d<lat>!4d<lng>
+  const pbMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (pbMatch) {
+    const lat = parseFloat(pbMatch[1]), lng = parseFloat(pbMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  // 2. Google Maps @<lat>,<lng>
+  const atMatch = text.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (atMatch) {
+    const lat = parseFloat(atMatch[1]), lng = parseFloat(atMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  // 3. Query params: q=, query=, ll=, center=, sll=
+  const paramMatch = text.match(/[?&](?:q|query|ll|center|sll)=(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)/i);
+  if (paramMatch) {
+    const lat = parseFloat(paramMatch[1]), lng = parseFloat(paramMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  // 4. OpenStreetMap #map=zoom/lat/lng
+  const osmMatch = text.match(/#map=\d+\/(-?\d+\.\d+)\/(-?\d+\.\d+)/);
+  if (osmMatch) {
+    const lat = parseFloat(osmMatch[1]), lng = parseFloat(osmMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  // 5. Raw coordinates anywhere in string (e.g. "13.7563, 100.5018")
+  const rawMatch = text.match(/(-?\d{1,2}\.\d{3,})\s*[,\s]\s*(-?\d{1,3}\.\d{3,})/);
+  if (rawMatch) {
+    const lat = parseFloat(rawMatch[1]), lng = parseFloat(rawMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  return null;
+}
+
+async function applyMapLink() {
+  const input = document.getElementById('mapLinkInput');
+  const feedback = document.getElementById('mapLinkFeedback');
+  const btn = document.getElementById('btnApplyMapLink');
+  if (!input) return;
+  const raw = input.value.trim();
+
+  if (!raw) {
+    if (feedback) {
+      feedback.textContent = 'กรุณาวางลิงก์แผนที่หรือพิกัดก่อนกดดึงตำแหน่งค่ะ';
+      feedback.className = 'text-[11px] text-amber-700 font-medium leading-snug';
+      feedback.classList.remove('hidden');
+    }
+    input.focus();
+    return;
+  }
+
+  let coords = extractCoordsFromMapInput(raw);
+  let resolvedUrl = /^https?:\/\//i.test(raw) ? raw : '';
+
+  // If URL doesn't contain coordinates directly (e.g. maps.app.goo.gl short link), resolve via Worker API
+  if (!coords && /^https?:\/\//i.test(raw)) {
+    const baseApi = typeof API_URL !== 'undefined' ? API_URL.replace(/\/+$/, '') : 'https://lapoire-api.lapoire168.workers.dev';
+    if (btn) { btn.disabled = true; btn.textContent = 'กำลังดึง...'; }
+    if (feedback) {
+      feedback.textContent = '⏳ กำลังถอดพิกัดจากลิงก์แผนที่...';
+      feedback.className = 'text-[11px] text-stone-500 font-medium leading-snug';
+      feedback.classList.remove('hidden');
+    }
+    try {
+      const resp = await fetch(`${baseApi}/api/resolve-map-link`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: raw })
+      });
+      const json = await resp.json();
+      if (json && json.ok) {
+        if (json.resolvedUrl) resolvedUrl = json.resolvedUrl;
+        if (json.coords && json.coords.lat != null && json.coords.lng != null) {
+          coords = json.coords;
+        } else if (json.resolvedUrl) {
+          coords = extractCoordsFromMapInput(json.resolvedUrl);
+        }
+      }
+    } catch (e) {
+      console.warn('Resolve short map link failed:', e);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'ดึงตำแหน่ง'; }
+    }
+  }
+
+  if (coords) {
+    PASTED_MAP_LINK = resolvedUrl;
+    setGpsCoordinates(coords.lat, coords.lng, true);
+    openMapPicker();
+    if (feedback) {
+      feedback.textContent = `✓ ดึงพิกัดสำเร็จ (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}) — ตรวจสอบหมุดบนแผนที่ด้านล่างได้เลยค่ะ`;
+      feedback.className = 'text-[11px] text-emerald-700 font-semibold leading-snug';
+      feedback.classList.remove('hidden');
+    }
+    showToast('ดึงตำแหน่งจากลิงก์เรียบร้อยแล้วค่ะ ✓');
+    return;
+  }
+
+  if (/^https?:\/\//i.test(raw)) {
+    PASTED_MAP_LINK = resolvedUrl || raw;
+    const mapLink = document.getElementById('gpsMapLink');
+    if (mapLink) {
+      mapLink.href = PASTED_MAP_LINK;
+      mapLink.textContent = 'เปิดลิงก์แผนที่ ↗';
+      mapLink.classList.remove('hidden');
+    }
+    const addressDisplay = document.getElementById('gpsAddressDisplay');
+    if (addressDisplay && !CURRENT_GPS) {
+      addressDisplay.innerHTML = `<span class="text-blue-700 font-semibold">🔗 แนบลิงก์แผนที่จากลูกค้าแล้ว</span>`;
+    }
+    if (feedback) {
+      feedback.textContent = '⚠️ ไม่พบตัวเลขพิกัดในลิงก์นี้ ระบบแนบลิงก์ไว้ให้ไรเดอร์แล้ว หรือแตะปักหมุดบนแผนที่ด้านล่างเพิ่มได้ค่ะ';
+      feedback.className = 'text-[11px] text-amber-700 font-medium leading-snug';
+      feedback.classList.remove('hidden');
+    }
+    openMapPicker();
+    showToast('แนบลิงก์แผนที่เรียบร้อยแล้วค่ะ');
+    return;
+  }
+
+  if (feedback) {
+    feedback.textContent = '❌ ไม่พบพิกัดหรือลิงก์แผนที่ที่ถูกต้อง ลองวางลิงก์ Google Maps หรือพิกัด เช่น 13.7563, 100.5018';
+    feedback.className = 'text-[11px] text-red-600 font-medium leading-snug';
+    feedback.classList.remove('hidden');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const mapInput = document.getElementById('mapLinkInput');
+  if (mapInput) {
+    mapInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyMapLink();
+      }
+    });
+    mapInput.addEventListener('paste', () => {
+      setTimeout(() => applyMapLink(), 50);
+    });
+  }
+});
+
 /* ========================================================
    ORDER CONFIRMATION FLOW (2 ขั้นตอนตามภาพสลิป & หน้าจ่ายเงิน)
 ======================================================== */
@@ -1635,6 +1938,7 @@ function openOrderSummaryModal() {
   const name = document.getElementById('custName')?.value?.trim();
   const phone = document.getElementById('custPhone')?.value?.trim();
   const address = document.getElementById('custAddress')?.value?.trim();
+  const pickupTime = document.getElementById('custPickupTime')?.value?.trim() || '';
 
   if (!name) {
     alert("กรุณากรอกชื่อผู้สั่งซื้อ");
@@ -1646,9 +1950,25 @@ function openOrderSummaryModal() {
     document.getElementById('custPhone')?.focus();
     return;
   }
-  if (CURRENT_DELIVERY_TYPE === 'DELIVERY' && !address && !CURRENT_GPS) {
-    alert("กรุณากรอกที่อยู่สำหรับจัดส่ง หรือปักหมุด GPS");
+  if (CURRENT_DELIVERY_TYPE === 'DELIVERY' && !address && !CURRENT_GPS && !PASTED_MAP_LINK) {
+    alert("กรุณากรอกที่อยู่สำหรับจัดส่ง ปักหมุด GPS หรือวางลิงก์แผนที่");
     document.getElementById('custAddress')?.focus();
+    return;
+  }
+  if (CURRENT_DELIVERY_TYPE === 'PICKUP' && !pickupTime) {
+    alert("กรุณาระบุเวลาที่จะมารับสินค้าที่ร้าน");
+    document.getElementById('custPickupTime')?.focus();
+    return;
+  }
+
+  const subtotalRaw = Math.round(getCartSubtotal());
+  const shipping = calculateDeliveryShipping(subtotalRaw);
+  if (shipping.status === 'BELOW_MIN') {
+    alert(`ยอดสั่งซื้อขั้นต่ำสำหรับการจัดส่งเดลิเวอรี่คือ 100 บาทค่ะ\n(ขาดอีก ${Math.max(0, 100 - subtotalRaw)} บาท หรือเลือก "รับสินค้าเองที่ร้าน" ได้เลยค่ะ)`);
+    return;
+  }
+  if (shipping.status === 'OUT_OF_RANGE') {
+    alert(`ระยะทางจัดส่งเกิน 13 กม. (ประมาณ ${shipping.distanceKm.toFixed(1)} กม.)\nกรุณาติดต่อร้านค้าผ่านทาง LINE OA หรือ Facebook ร้าน (${SHOP_FACEBOOK_URL}) เพื่อสอบถามค่าจัดส่งค่ะ`);
     return;
   }
 
@@ -1661,11 +1981,11 @@ function openOrderSummaryModal() {
   if (CURRENT_DELIVERY_TYPE === 'DELIVERY') {
     pickupEl.textContent = 'จัดส่งเดลิเวอรี่';
     if (addrEl) {
-      addrEl.textContent = address || (CURRENT_GPS ? `พิกัด GPS: ${CURRENT_GPS.lat.toFixed(5)}, ${CURRENT_GPS.lng.toFixed(5)}` : '');
+      addrEl.textContent = address || (CURRENT_GPS ? `พิกัด GPS: ${CURRENT_GPS.lat.toFixed(5)}, ${CURRENT_GPS.lng.toFixed(5)}` : (PASTED_MAP_LINK ? `ลิงก์แผนที่: ${PASTED_MAP_LINK}` : ''));
       addrEl.classList.remove('hidden');
     }
   } else {
-    pickupEl.textContent = 'รับหน้าร้าน';
+    pickupEl.textContent = `รับหน้าร้าน (เวลารับ: ${pickupTime} น.)`;
     if (addrEl) addrEl.classList.add('hidden');
   }
 
@@ -1685,9 +2005,18 @@ function openOrderSummaryModal() {
   }).join('');
 
   const subtotal = Math.round(getCartSubtotal());
+  const shippingInfo = calculateDeliveryShipping(subtotal);
+  const shippingFee = shippingInfo.status === 'OK' ? shippingInfo.fee : 0;
+  const grandTotal = subtotal + shippingFee;
+
   document.getElementById('summarySubtotalDisplay').textContent = `${subtotal} บาท`;
-  document.getElementById('summaryShippingDisplay').textContent = `0 บาท`;
-  document.getElementById('summaryGrandTotalDisplay').textContent = `${subtotal} บาท`;
+  document.getElementById('summaryShippingDisplay').textContent =
+    CURRENT_DELIVERY_TYPE === 'PICKUP'
+      ? '0 บาท (รับที่ร้าน)'
+      : (shippingInfo.status === 'OK'
+          ? `${shippingFee} บาท (${shippingInfo.distanceKm.toFixed(1)} กม.)`
+          : 'รอคำนวณ');
+  document.getElementById('summaryGrandTotalDisplay').textContent = `${grandTotal} บาท`;
 
   closeCartModal();
   document.getElementById('orderSummaryModal').classList.remove('hidden');
@@ -1706,6 +2035,7 @@ async function confirmOrderAndProceedToPayment() {
   const name = document.getElementById('custName').value.trim();
   const phone = document.getElementById('custPhone').value.trim();
   const address = document.getElementById('custAddress').value.trim();
+  const pickupTime = document.getElementById('custPickupTime')?.value?.trim() || '';
   const note = document.getElementById('custOrderNote')?.value?.trim() || '';
 
   const btn = document.getElementById('btnConfirmOrderSubmit');
@@ -1724,15 +2054,21 @@ async function confirmOrderAndProceedToPayment() {
     const invoice = `LAP${y}${m}${d}${hh}${mm}${ss}${rand}`;
     CURRENT_CONFIRMED_INVOICE = invoice;
 
-    const total = Math.round(getCartSubtotal());
+    const subtotal = Math.round(getCartSubtotal());
+    const shippingInfo = calculateDeliveryShipping(subtotal);
+    const shippingFee = shippingInfo.status === 'OK' ? shippingInfo.fee : 0;
+    const total = subtotal + shippingFee;
     const gpsMapsUrl = CURRENT_GPS ? `https://maps.google.com/?q=${CURRENT_GPS.lat},${CURRENT_GPS.lng}` : '';
 
     const formattedNote = [
       `[สั่งซื้อผ่านช่องทาง: ${currentChannel === 'DELIVERY' ? 'เดลิเวอรี่' : currentChannel === 'POS' ? 'หน้าร้าน' : 'หน้าเว็บ'}]`,
       `ผู้รับ: ${name} (โทร: ${phone})`,
       `ประเภท: ${CURRENT_DELIVERY_TYPE === 'DELIVERY' ? '🛵 จัดส่งเดลิเวอรี่' : '🏪 รับที่หน้าร้าน'}`,
-      CURRENT_DELIVERY_TYPE === 'DELIVERY' ? `ที่อยู่จัดส่ง: ${address}` : '',
-      CURRENT_GPS ? `📍 พิกัด GPS / แผนที่: ${gpsMapsUrl}` : '',
+      CURRENT_DELIVERY_TYPE === 'PICKUP' && pickupTime ? `🕒 เวลาที่จะมารับ: ${pickupTime} น.` : '',
+      CURRENT_DELIVERY_TYPE === 'DELIVERY' && address ? `ที่อยู่จัดส่ง: ${address}` : '',
+      CURRENT_DELIVERY_TYPE === 'DELIVERY' && CURRENT_GPS ? `📍 พิกัด GPS / แผนที่: ${gpsMapsUrl}` : '',
+      CURRENT_DELIVERY_TYPE === 'DELIVERY' && PASTED_MAP_LINK && PASTED_MAP_LINK !== gpsMapsUrl ? `🔗 ลิงก์แผนที่จากลูกค้า: ${PASTED_MAP_LINK}` : '',
+      CURRENT_DELIVERY_TYPE === 'DELIVERY' ? `ค่าจัดส่ง: ${shippingFee} บาท${shippingInfo.distanceKm != null ? ` (ระยะทาง ~${shippingInfo.distanceKm.toFixed(1)} กม.)` : ''}` : '',
       note ? `หมายเหตุเพิ่มเติม: ${note}` : '',
       `การชำระเงิน: พร้อมเพย์ QR (สแกนจ่ายและส่งสลิปทาง LINE)`
     ].filter(Boolean).join('\n');
@@ -1748,7 +2084,7 @@ async function confirmOrderAndProceedToPayment() {
       order_note: formattedNote,
       status: 'PENDING',
       source: currentChannel,
-      source_detail: `ชื่อ: ${name} | โทร: ${phone} | ช่องทาง: ${currentChannel} | รับของ: ${CURRENT_DELIVERY_TYPE}${CURRENT_GPS ? ` | GPS: ${CURRENT_GPS.lat.toFixed(5)},${CURRENT_GPS.lng.toFixed(5)}` : ''}`,
+      source_detail: `ชื่อ: ${name} | โทร: ${phone} | ช่องทาง: ${currentChannel} | รับของ: ${CURRENT_DELIVERY_TYPE}${CURRENT_DELIVERY_TYPE === 'PICKUP' && pickupTime ? ` (รับ ${pickupTime} น.)` : ''}${CURRENT_DELIVERY_TYPE === 'DELIVERY' && CURRENT_GPS ? ` | GPS: ${CURRENT_GPS.lat.toFixed(5)},${CURRENT_GPS.lng.toFixed(5)}` : ''}`,
       external_order_id: phone
     });
 

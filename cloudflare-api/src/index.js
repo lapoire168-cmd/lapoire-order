@@ -282,6 +282,88 @@ async function handleDelete(db, body) {
   return { data: null, error: null };
 }
 
+function extractCoordsFromText(raw) {
+  if (!raw) return null;
+  let text = String(raw);
+  try { text = decodeURIComponent(text); } catch {}
+
+  const isValid = (lat, lng) =>
+    !isNaN(lat) && !isNaN(lng) &&
+    lat >= -90 && lat <= 90 &&
+    lng >= -180 && lng <= 180 &&
+    (Math.abs(lat) > 0.01 || Math.abs(lng) > 0.01);
+
+  const pbMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (pbMatch) {
+    const lat = parseFloat(pbMatch[1]), lng = parseFloat(pbMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  const atMatch = text.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (atMatch) {
+    const lat = parseFloat(atMatch[1]), lng = parseFloat(atMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  const paramMatch = text.match(/[?&](?:q|query|ll|center|sll)=(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)/i);
+  if (paramMatch) {
+    const lat = parseFloat(paramMatch[1]), lng = parseFloat(paramMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  const osmMatch = text.match(/#map=\d+\/(-?\d+\.\d+)\/(-?\d+\.\d+)/);
+  if (osmMatch) {
+    const lat = parseFloat(osmMatch[1]), lng = parseFloat(osmMatch[2]);
+    if (isValid(lat, lng)) return { lat, lng };
+  }
+
+  return null;
+}
+
+async function handleResolveMapLink(body) {
+  const rawUrl = String(body?.url || '').trim();
+  if (!rawUrl) throw new Error('Missing url');
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error('Invalid URL');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('Unsupported protocol');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('10.')) {
+    throw new Error('Forbidden host');
+  }
+
+  // First check if URL itself already has coordinates
+  const directCoords = extractCoordsFromText(rawUrl);
+  if (directCoords) {
+    return { ok: true, resolvedUrl: rawUrl, coords: directCoords };
+  }
+
+  const res = await fetch(rawUrl, {
+    method: 'GET',
+    redirect: 'follow',
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      'Accept-Language': 'th,en;q=0.9',
+    },
+  });
+
+  const finalUrl = res.url || rawUrl;
+  let coords = extractCoordsFromText(finalUrl);
+
+  if (!coords) {
+    const html = (await res.text()).slice(0, 150000);
+    coords = extractCoordsFromText(html);
+  }
+
+  return { ok: true, resolvedUrl: finalUrl, coords };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -295,6 +377,16 @@ export default {
         return jsonResponse({ ok: true, backend: 'cloudflare-d1' });
       } catch (err) {
         return jsonResponse({ ok: false, error: err.message }, 500);
+      }
+    }
+
+    if (url.pathname === '/api/resolve-map-link' && request.method === 'POST') {
+      try {
+        const body = await request.json();
+        const result = await handleResolveMapLink(body);
+        return jsonResponse(result, 200);
+      } catch (err) {
+        return jsonResponse({ ok: false, error: err.message || 'Resolve error' }, 400);
       }
     }
 

@@ -162,20 +162,30 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
       <!-- หมวดหมู่สินค้า -->
       <div class="bg-white rounded-2xl p-4 border shadow-sm">
-        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-1 mb-2.5">
-          <h3 class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
-            <span>🏷️</span>
-            <span>หมวดหมู่สินค้า</span>
-          </h3>
-          <span class="text-xs text-stone-400">คลิกที่หมวดหมู่เพื่อกรองรายการสินค้า</span>
-        </div>
-        <div class="flex gap-2">
-          <input id="newCategory" class="border rounded-xl p-2.5 flex-1 text-sm bg-white" placeholder="ชื่อหมวดหมู่ใหม่ เช่น ครัวซองต์ หรือ ขนมปัง">
-          <button id="btnAddCategory" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-5 text-sm font-bold transition cursor-pointer">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-bold text-sm text-stone-800 flex items-center gap-1.5">
+              <span>🏷️</span>
+              <span>หมวดหมู่สินค้า</span>
+            </h3>
+            <span class="text-xs text-stone-400">คลิกที่หมวดหมู่เพื่อกรองรายการสินค้า</span>
+          </div>
+          <button type="button" id="btnOpenAddCategory" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer">
             + เพิ่มหมวดหมู่
           </button>
         </div>
-        <div id="categoryList" class="flex flex-wrap gap-2 mt-3.5 items-center"></div>
+        <div id="addCategoryForm" class="hidden flex flex-col sm:flex-row gap-2 mb-3 p-2.5 bg-stone-50 border border-stone-200 rounded-xl">
+          <input id="newCategory" class="border rounded-xl p-2 flex-1 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#A8C64A]" placeholder="พิมพ์ชื่อหมวดหมู่ใหม่ เช่น ครัวซองต์ หรือ ขนมปัง">
+          <div class="flex gap-2">
+            <button type="button" id="btnAddCategory" class="bg-[#A8C64A] hover:bg-[#96b33e] text-[#171716] rounded-xl px-4 py-2 text-sm font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+              บันทึก
+            </button>
+            <button type="button" id="btnCancelAddCategory" class="border border-stone-300 bg-white hover:bg-stone-100 text-stone-600 rounded-xl px-3.5 py-2 text-sm font-semibold transition cursor-pointer">
+              ยกเลิก
+            </button>
+          </div>
+        </div>
+        <div id="categoryList" class="flex flex-wrap gap-2 mt-2 items-center"></div>
       </div>
 
       <!-- รายการสินค้า -->
@@ -498,6 +508,50 @@ button:disabled{opacity:.5;cursor:not-allowed}
         </div>
       </div>
 
+      <!-- 2.5 การ์ดตั้งค่าค่าธรรมเนียมแอปเดลิเวอรี่ (GP %) -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border shadow-sm">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-2xl">🛵</span>
+          <div>
+            <h3 class="font-bold text-base text-stone-900">ค่าธรรมเนียมแอปเดลิเวอรี่ (หัก GP อัตโนมัติ %)</h3>
+            <p class="text-xs text-stone-500">ระบบจะหัก % ค่าธรรมเนียมและบันทึกรายจ่ายลงบัญชีให้อัตโนมัติเมื่อเปิดบิลเดลิเวอรี่</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-2xl">
+          <div class="p-3.5 rounded-2xl border border-green-200 bg-green-50/40">
+            <label class="block text-xs font-bold text-green-800 mb-1.5">LINE MAN (%)</label>
+            <div class="relative">
+              <input id="setFeeLineMan" type="number" min="0" max="100" step="0.5" value="30" class="w-full border border-stone-200 rounded-xl p-2.5 pr-8 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+              <span class="absolute right-3 top-2.5 text-xs font-bold text-stone-400">%</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/40">
+            <label class="block text-xs font-bold text-emerald-800 mb-1.5">Grab (%)</label>
+            <div class="relative">
+              <input id="setFeeGrab" type="number" min="0" max="100" step="0.5" value="30" class="w-full border border-stone-200 rounded-xl p-2.5 pr-8 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+              <span class="absolute right-3 top-2.5 text-xs font-bold text-stone-400">%</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl border border-orange-200 bg-orange-50/40">
+            <label class="block text-xs font-bold text-orange-800 mb-1.5">ShopeeFood (%)</label>
+            <div class="relative">
+              <input id="setFeeShopeeFood" type="number" min="0" max="100" step="0.5" value="30" class="w-full border border-stone-200 rounded-xl p-2.5 pr-8 text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <span class="absolute right-3 top-2.5 text-xs font-bold text-stone-400">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" id="btnSaveDeliveryFees" onclick="saveDeliveryFees()" class="bg-[#171716] hover:bg-stone-800 text-white rounded-xl px-6 py-2.5 text-sm font-bold transition shadow-sm cursor-pointer">
+            💾 บันทึกค่าธรรมเนียม (%)
+          </button>
+          <span class="text-xs text-stone-400">สามารถปรับ % เฉพาะบิลตอนคิดเงินได้ด้วย</span>
+        </div>
+      </div>
+
       <!-- 3. การ์ดจัดการรูปโปรไฟล์และรูปภาพพื้นหลังหน้าปก (Store Profile & Cover Banner) -->
       <div class="bg-white rounded-3xl p-5 sm:p-6 border shadow-sm">
         <div class="flex items-center gap-2 mb-2">
@@ -732,6 +786,26 @@ button:disabled{opacity:.5;cursor:not-allowed}
           <option value="GRAB">Grab</option>
           <option value="SHOPEEFOOD">ShopeeFood</option>
         </select>
+      </div>
+      <div id="summaryDeliveryFeeBox" class="hidden bg-orange-50/80 border border-orange-200 rounded-2xl p-3 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-stone-700 font-semibold">
+            <span>หักค่าธรรมเนียม GP</span>
+            <div class="inline-flex items-center bg-white border border-orange-300 rounded-lg px-1.5 py-0.5">
+              <input id="summaryDeliveryFeeRate" type="number" min="0" max="100" step="0.5" value="30"
+                class="w-12 text-right font-bold text-orange-700 focus:outline-none text-xs">
+              <span class="text-orange-600 font-bold ml-0.5">%</span>
+            </div>
+            <button type="button" onclick="saveInlineDeliveryFeeAsDefault()" class="text-[11px] text-orange-700 hover:text-orange-900 underline cursor-pointer ml-1" title="บันทึก % นี้เป็นค่าเริ่มต้นของแอปที่เลือก">
+              ตั้งเป็นค่าเริ่มต้น
+            </button>
+          </div>
+          <span id="summaryDeliveryFeeAmt" class="font-bold text-red-600">-0 บาท</span>
+        </div>
+        <div class="flex items-center justify-between pt-1.5 border-t border-orange-200/70">
+          <span class="font-bold text-stone-800">ยอดรับสุทธิหลังหัก GP</span>
+          <span id="summaryDeliveryNetAmt" class="font-extrabold text-green-700 text-sm">0 บาท</span>
+        </div>
       </div>
 
       <!-- ส่วนกรอกที่อยู่และข้อมูลจัดส่งสำหรับการสั่งซื้อออนไลน์ / ส่งพัสดุ -->
@@ -1240,6 +1314,36 @@ let CHANNEL_CARTS = loadStoredCarts();
 let CART = CHANNEL_CARTS[currentChannel] || [];
 let selectedCategory='ทั้งหมด',paymentType='QR',configProduct=null,configSelections={};
 
+const DEFAULT_DELIVERY_FEES = { 'LINE MAN': 30, 'GRAB': 30, 'SHOPEEFOOD': 30 };
+let DELIVERY_FEES = { ...DEFAULT_DELIVERY_FEES };
+
+function parseDeliveryFees(raw) {
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw || '{}') : (raw || {});
+    return {
+      'LINE MAN': parsed['LINE MAN'] != null && !isNaN(Number(parsed['LINE MAN'])) ? Number(parsed['LINE MAN']) : 30,
+      'GRAB': parsed['GRAB'] != null && !isNaN(Number(parsed['GRAB'])) ? Number(parsed['GRAB']) : 30,
+      'SHOPEEFOOD': parsed['SHOPEEFOOD'] != null && !isNaN(Number(parsed['SHOPEEFOOD'])) ? Number(parsed['SHOPEEFOOD']) : 30
+    };
+  } catch (e) {
+    return { ...DEFAULT_DELIVERY_FEES };
+  }
+}
+
+function getDeliveryPlatformLabel(code) {
+  if (code === 'GRAB') return 'Grab';
+  if (code === 'SHOPEEFOOD') return 'ShopeeFood';
+  return code || 'LINE MAN';
+}
+
+function getDeliveryFeeRate(platform) {
+  const key = String(platform || '').toUpperCase();
+  if (key === 'GRAB') return Number(DELIVERY_FEES['GRAB'] ?? 30);
+  if (key === 'SHOPEEFOOD') return Number(DELIVERY_FEES['SHOPEEFOOD'] ?? 30);
+  if (key === 'LINE MAN') return Number(DELIVERY_FEES['LINE MAN'] ?? 30);
+  return 0;
+}
+
 const money=n=>'฿'+Number(n||0).toLocaleString('th-TH',{
   minimumFractionDigits:2,
   maximumFractionDigits:2
@@ -1374,14 +1478,38 @@ async function callServer(fn,...args){
       if(errItems) throw errItems;
 
       // บันทึกรายรับลงบัญชีอัตโนมัติ
+      const todayStr = new Date().toISOString().slice(0,10);
+      const isPlatformOrder = String(order.paymentType).toUpperCase() === 'PLATFORM';
+      const platformCode = order.sourceDetail || 'LINE MAN';
+      const platformLabel = getDeliveryPlatformLabel(platformCode);
+
       await db.from('accounting_transactions').insert({
         type: 'INCOME',
-        category: 'ยอดขายหน้าร้าน',
+        category: isPlatformOrder ? 'ยอดขายเดลิเวอรี่' : 'ยอดขายหน้าร้าน',
         amount: order.total,
-        tx_date: new Date().toISOString().slice(0,10),
-        note: `ยอดขายบิล ${order.invoice} (${order.paymentType})`,
+        tx_date: todayStr,
+        note: `ยอดขายบิล ${order.invoice} (${isPlatformOrder ? platformLabel : order.paymentType})`,
         invoice: String(order.invoice)
       });
+
+      // หักค่าธรรมเนียม GP อัตโนมัติสำหรับแอปเดลิเวอรี่ (LINE MAN / Grab / ShopeeFood)
+      if (isPlatformOrder) {
+        const gpPercent = order.gpPercent != null ? Number(order.gpPercent) : getDeliveryFeeRate(platformCode);
+        const gpFee = order.gpFee != null
+          ? Number(order.gpFee)
+          : Math.round(Number(order.total) * (gpPercent / 100) * 100) / 100;
+        if (gpFee > 0) {
+          const netReceived = Math.round((Number(order.total) - gpFee) * 100) / 100;
+          await db.from('accounting_transactions').insert({
+            type: 'EXPENSE',
+            category: 'ค่าธรรมเนียมเดลิเวอรี่',
+            amount: gpFee,
+            tx_date: todayStr,
+            note: `หักค่าธรรมเนียม GP ${platformLabel} (${gpPercent}%) บิล ${order.invoice} | รับสุทธิ ${netReceived.toLocaleString()} บาท`,
+            invoice: String(order.invoice)
+          });
+        }
+      }
 
       // ตัดสต็อกอัตโนมัติ (ยกเว้นหมวดเครื่องดื่มที่ไม่ต้องนับสต็อก)
       for(const it of order.items){
@@ -1418,6 +1546,7 @@ async function boot(){
     GROUPS = BOOT.groups||[];
     OPTIONS = BOOT.options||[];
     STOCKS = BOOT.stocks||[];
+    DELIVERY_FEES = parseDeliveryFees(BOOT.settings?.DeliveryFees);
 
     renderCategories();
     renderProducts();
@@ -2044,10 +2173,64 @@ function onSummaryPayMethodChange() {
   
   document.getElementById('summaryCashBox').classList.toggle('hidden', !isCash);
   document.getElementById('summaryDeliveryPlatformBox').classList.toggle('hidden', !isPlatform);
+  const feeBox = document.getElementById('summaryDeliveryFeeBox');
+  if (feeBox) feeBox.classList.toggle('hidden', !isPlatform);
 
   if (isCash) {
     updateSummaryCashChange();
   }
+  if (isPlatform) {
+    onSummaryDeliveryPlatformChange();
+  }
+}
+
+function onSummaryDeliveryPlatformChange() {
+  const platform = document.getElementById('summaryDeliveryPlatform').value;
+  const rateInput = document.getElementById('summaryDeliveryFeeRate');
+  if (rateInput) {
+    rateInput.value = getDeliveryFeeRate(platform);
+  }
+  updateSummaryDeliveryFee();
+}
+
+function updateSummaryDeliveryFee() {
+  const rateInput = document.getElementById('summaryDeliveryFeeRate');
+  const amtEl = document.getElementById('summaryDeliveryFeeAmt');
+  const netEl = document.getElementById('summaryDeliveryNetAmt');
+  if (!rateInput || !amtEl || !netEl) return;
+
+  const total = cartTotal();
+  const rate = Math.max(0, Math.min(100, Number(rateInput.value) || 0));
+  const fee = Math.round(total * (rate / 100) * 100) / 100;
+  const net = Math.round((total - fee) * 100) / 100;
+
+  amtEl.textContent = '-' + fee.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' บาท';
+  netEl.textContent = net.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' บาท';
+}
+
+async function saveInlineDeliveryFeeAsDefault() {
+  const platform = document.getElementById('summaryDeliveryPlatform').value;
+  const rate = Number(document.getElementById('summaryDeliveryFeeRate').value);
+  if (isNaN(rate) || rate < 0 || rate > 100) {
+    return alert('กรุณาระบุค่าธรรมเนียมระหว่าง 0 - 100%');
+  }
+  DELIVERY_FEES[platform] = rate;
+  try {
+    if (db) {
+      const { error } = await db.from('settings').upsert({ key: 'DeliveryFees', value: JSON.stringify(DELIVERY_FEES) });
+      if (error) throw error;
+      if (BOOT && BOOT.settings) BOOT.settings.DeliveryFees = JSON.stringify(DELIVERY_FEES);
+    }
+    loadAppSettings();
+    alert(`ตั้งค่าธรรมเนียมเริ่มต้นของ ${getDeliveryPlatformLabel(platform)} เป็น ${rate}% เรียบร้อยแล้ว`);
+  } catch (e) {
+    alert('บันทึกไม่สำเร็จ: ' + (e.message || e));
+  }
+}
+
+document.getElementById('summaryDeliveryPlatform').onchange = onSummaryDeliveryPlatformChange;
+if (document.getElementById('summaryDeliveryFeeRate')) {
+  document.getElementById('summaryDeliveryFeeRate').oninput = updateSummaryDeliveryFee;
 }
 
 function updateSummaryCashChange() {
@@ -2126,6 +2309,17 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
     if (lineContact) orderNote += ` [LINE: ${lineContact}]`;
   }
 
+  let gpPercent = 0;
+  let gpFee = 0;
+  let netTotal = total;
+  if (payMethod === 'PLATFORM') {
+    const rateEl = document.getElementById('summaryDeliveryFeeRate');
+    gpPercent = rateEl ? Math.max(0, Math.min(100, Number(rateEl.value) || 0)) : getDeliveryFeeRate(platform);
+    gpFee = Math.round(total * (gpPercent / 100) * 100) / 100;
+    netTotal = Math.round((total - gpFee) * 100) / 100;
+    orderNote += ` [GP ${getDeliveryPlatformLabel(platform)} ${gpPercent}%: -${gpFee.toLocaleString()} บ. | สุทธิ ${netTotal.toLocaleString()} บ.]`;
+  }
+
   const order = {
     invoice: invoice,
     timestamp: new Date().toISOString(),
@@ -2136,6 +2330,9 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
     externalOrderID: custPhone,
     cashReceived: cashReceived,
     changeAmount: changeAmount,
+    gpPercent: gpPercent,
+    gpFee: gpFee,
+    netTotal: netTotal,
     note: orderNote,
     items: CART.map(x => ({ ...x }))
   };
@@ -2168,6 +2365,8 @@ document.getElementById('btnConfirmOrder').onclick = async () => {
       await boot();
       if (payMethod === 'CASH' && changeAmount > 0) {
         alert(`บันทึกการขายเรียบร้อย\nยอดชำระ: ${Math.round(total).toLocaleString()} บาท\nรับเงิน: ${Math.round(cashReceived).toLocaleString()} บาท\nเงินทอน: ${Math.round(changeAmount).toLocaleString()} บาท`);
+      } else if (payMethod === 'PLATFORM') {
+        alert(`บันทึกคำสั่งซื้อเรียบร้อย เลขออเดอร์: ${invoice}\nแอป: ${getDeliveryPlatformLabel(platform)}\nยอดขายรวม: ${total.toLocaleString()} บาท\nหักค่าธรรมเนียม GP (${gpPercent}%): -${gpFee.toLocaleString()} บาท\nยอดรับสุทธิ: ${netTotal.toLocaleString()} บาท`);
       } else {
         alert('บันทึกคำสั่งซื้อเรียบร้อย เลขออเดอร์: ' + invoice);
       }
@@ -2938,19 +3137,63 @@ document.getElementById('btnSaveProduct').onclick = async () => {
   }
 };
 
+document.getElementById('btnOpenAddCategory').onclick = () => {
+  const form = document.getElementById('addCategoryForm');
+  const input = document.getElementById('newCategory');
+  form.classList.remove('hidden');
+  input.value = '';
+  input.focus();
+};
+
+document.getElementById('btnCancelAddCategory').onclick = () => {
+  document.getElementById('newCategory').value = '';
+  document.getElementById('addCategoryForm').classList.add('hidden');
+};
+
 document.getElementById('btnAddCategory').onclick = async () => {
-  const name = document.getElementById('newCategory').value.trim();
-  if (!name) return;
+  const input = document.getElementById('newCategory');
+  const btn = document.getElementById('btnAddCategory');
+  const name = input.value.trim();
+  if (!name) {
+    alert('กรุณาระบุชื่อหมวดหมู่ใหม่');
+    input.focus();
+    return;
+  }
+  if (CATEGORIES.some(c => normCat(c.Name) === normCat(name))) {
+    alert(`มีหมวดหมู่ "${name}" อยู่แล้ว`);
+    input.focus();
+    return;
+  }
+  if (!db) {
+    alert('ระบบฐานข้อมูลยังไม่พร้อมใช้งาน');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
   try {
     const id = 'CAT' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    await db.from('categories').insert({ id: id, name: name, active: true, sort_order: CATEGORIES.length + 1 });
-    document.getElementById('newCategory').value = '';
+    const { error } = await db.from('categories').insert({ id: id, name: name, active: true, sort_order: CATEGORIES.length + 1 });
+    if (error) throw error;
+    input.value = '';
+    document.getElementById('addCategoryForm').classList.add('hidden');
     ADMIN_SELECTED_CAT = name;
     await loadMenuData();
   } catch (e) {
-    alert(e.message);
+    alert('เพิ่มหมวดหมู่ไม่สำเร็จ: ' + (e.message || e));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'บันทึก';
   }
 };
+
+document.getElementById('newCategory').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('btnAddCategory').click();
+  } else if (e.key === 'Escape') {
+    document.getElementById('btnCancelAddCategory').click();
+  }
+});
 
 /* ========================================================
    SETTINGS & APP CONFIGURATION
@@ -2983,6 +3226,18 @@ async function loadAppSettings() {
     }
     if (document.getElementById('setShopPhone')) {
       document.getElementById('setShopPhone').value = settings.ShopPhone || '';
+    }
+
+    // Delivery GP Fees (%)
+    DELIVERY_FEES = parseDeliveryFees(settings.DeliveryFees);
+    if (document.getElementById('setFeeLineMan')) {
+      document.getElementById('setFeeLineMan').value = DELIVERY_FEES['LINE MAN'];
+    }
+    if (document.getElementById('setFeeGrab')) {
+      document.getElementById('setFeeGrab').value = DELIVERY_FEES['GRAB'];
+    }
+    if (document.getElementById('setFeeShopeeFood')) {
+      document.getElementById('setFeeShopeeFood').value = DELIVERY_FEES['SHOPEEFOOD'];
     }
 
     // Profile Logo & Cover Banner
@@ -3176,26 +3431,78 @@ document.getElementById('btnSaveQr').onclick = async () => {
   }
 };
 
+async function saveDeliveryFees() {
+  if (!db) return alert('ไม่พบการเชื่อมต่อฐานข้อมูล');
+  const lm = Number(document.getElementById('setFeeLineMan')?.value);
+  const grab = Number(document.getElementById('setFeeGrab')?.value);
+  const shopee = Number(document.getElementById('setFeeShopeeFood')?.value);
+
+  for (const [label, val] of [['LINE MAN', lm], ['Grab', grab], ['ShopeeFood', shopee]]) {
+    if (isNaN(val) || val < 0 || val > 100) {
+      return alert(`กรุณาระบุค่าธรรมเนียม ${label} ระหว่าง 0 - 100%`);
+    }
+  }
+
+  const btn = document.getElementById('btnSaveDeliveryFees');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ กำลังบันทึก...';
+  }
+  try {
+    const payload = { 'LINE MAN': lm, 'GRAB': grab, 'SHOPEEFOOD': shopee };
+    const jsonVal = JSON.stringify(payload);
+    const { error } = await db.from('settings').upsert({ key: 'DeliveryFees', value: jsonVal });
+    if (error) throw error;
+    DELIVERY_FEES = payload;
+    if (BOOT && BOOT.settings) BOOT.settings.DeliveryFees = jsonVal;
+    alert('บันทึกค่าธรรมเนียมแอปเดลิเวอรี่ (%) เรียบร้อยแล้ว');
+  } catch (err) {
+    alert('เกิดข้อผิดพลาดในการบันทึก: ' + (err.message || err));
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '💾 บันทึกค่าธรรมเนียม (%)';
+    }
+  }
+}
+
 /* ========================================================
    2. SALES SUMMARY (สรุปยอดขาย)
 ======================================================== */
 async function loadSummary() {
   if (!db) return;
   const startOfDay = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
-  const { data } = await db.from('orders').select('total, payment_type, status').gte('timestamp', startOfDay).in('status', ['PAID', 'CONFIRMED', 'DELIVERING', 'COMPLETED']);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const [{ data }, { data: feeTx }] = await Promise.all([
+    db.from('orders').select('total, payment_type, status').gte('timestamp', startOfDay).in('status', ['PAID', 'CONFIRMED', 'DELIVERING', 'COMPLETED']),
+    db.from('accounting_transactions').select('amount, note').eq('tx_date', todayStr).eq('category', 'ค่าธรรมเนียมเดลิเวอรี่')
+  ]);
   const list = data || [];
+  const validFees = (feeTx || []).filter(t => !(t.note || '').startsWith('ยกเลิกบิล:'));
 
   const total = Math.round(list.reduce((s, r) => s + Number(r.total || 0), 0) * 100) / 100;
   const cash = Math.round(list.filter(r => String(r.payment_type).toUpperCase() === 'CASH').reduce((s, r) => s + Number(r.total || 0), 0) * 100) / 100;
   const qr = Math.round(list.filter(r => String(r.payment_type).toUpperCase() === 'QR').reduce((s, r) => s + Number(r.total || 0), 0) * 100) / 100;
+  const platformGross = Math.round(list.filter(r => String(r.payment_type).toUpperCase() === 'PLATFORM').reduce((s, r) => s + Number(r.total || 0), 0) * 100) / 100;
+  const deliveryFeeTotal = Math.round(validFees.reduce((s, r) => s + Number(r.amount || 0), 0) * 100) / 100;
+  const netTotal = Math.round((total - deliveryFeeTotal) * 100) / 100;
   const bills = list.length;
 
-  document.getElementById('summaryCards').innerHTML = [
+  const cards = [
     ['ยอดขายรวมวันนี้', total, 'text-stone-800'],
     ['เงินสด', cash, 'text-[#536D1C]'],
     ['QR PromptPay', qr, 'text-blue-600'],
     ['จำนวนบิลที่สำเร็จ', bills, 'text-stone-700']
-  ].map(([title, val, colorClass]) => `
+  ];
+  if (platformGross > 0 || deliveryFeeTotal > 0) {
+    cards.push(
+      ['ยอดขายแอปเดลิเวอรี่', platformGross, 'text-orange-600'],
+      ['หักค่าธรรมเนียม GP วันนี้', deliveryFeeTotal, 'text-red-600'],
+      ['ยอดขายสุทธิหลังหัก GP', netTotal, 'text-green-700']
+    );
+  }
+
+  document.getElementById('summaryCards').innerHTML = cards.map(([title, val, colorClass]) => `
     <div class="bg-white rounded-2xl p-4 border shadow-sm">
       <div class="text-stone-500 text-xs font-semibold">${title}</div>
       <div class="text-2xl font-bold mt-2 ${colorClass}">
@@ -4487,6 +4794,7 @@ function setTxType(type, selectedCat = '') {
     catSelect.innerHTML = `
       <option value="ค่าวัตถุดิบ">ค่าวัตถุดิบ</option>
       <option value="ค่าบรรจุภัณฑ์">ค่าบรรจุภัณฑ์</option>
+      <option value="ค่าธรรมเนียมเดลิเวอรี่">ค่าธรรมเนียมเดลิเวอรี่</option>
       <option value="ค่าเช่าที่/ค่าสถานที่">ค่าเช่าที่/ค่าสถานที่</option>
       <option value="ค่าน้ำ-ค่าไฟ">ค่าน้ำ-ค่าไฟ</option>
       <option value="ค่าแรงพนักงาน">ค่าแรงพนักงาน</option>
@@ -4497,6 +4805,7 @@ function setTxType(type, selectedCat = '') {
     btnExp.className = 'tx-type-btn border border-stone-200 text-stone-600 py-2.5 rounded-xl text-sm cursor-pointer';
     catSelect.innerHTML = `
       <option value="ยอดขายหน้าร้าน">ยอดขายหน้าร้าน</option>
+      <option value="ยอดขายเดลิเวอรี่">ยอดขายเดลิเวอรี่</option>
       <option value="ยอดขายพิเศษ">ยอดขายพิเศษ</option>
       <option value="รายรับอื่นๆ">รายรับอื่นๆ</option>
     `;
