@@ -702,6 +702,10 @@ let CURRENT_DELIVERY_TYPE = 'DELIVERY'; // 'DELIVERY' | 'PICKUP'
 let CURRENT_PAYMENT_METHOD = 'QR';      // พร้อมเพย์ QR เท่านั้น
 let ATTACHED_SLIP_BASE64 = '';
 let CURRENT_GPS = null; // { lat, lng }
+let CURRENT_ROUTE_DISTANCE_KM = null;
+let CURRENT_DISTANCE_METHOD = 'straight'; // 'road' | 'straight'
+let ROUTE_FETCH_SEQ = 0;
+const ROUTE_DISTANCE_CACHE = {};
 let PASTED_MAP_LINK = '';
 let LEAFLET_MAP = null;
 
@@ -724,24 +728,54 @@ function calcDistanceKm(lat1, lng1, lat2, lng2) {
   return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+async function fetchRoadDistanceKm(lat, lng) {
+  const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+  if (ROUTE_DISTANCE_CACHE[key] != null) {
+    return ROUTE_DISTANCE_CACHE[key];
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${SHOP_COORDS.lng},${SHOP_COORDS.lat};${lng},${lat}?overview=false`;
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && data.code === 'Ok' && Array.isArray(data.routes) && data.routes[0]?.distance != null) {
+      const km = data.routes[0].distance / 1000;
+      ROUTE_DISTANCE_CACHE[key] = km;
+      return km;
+    }
+    return null;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function calculateDeliveryShipping(subtotal) {
   if (CURRENT_DELIVERY_TYPE !== 'DELIVERY') {
-    return { status: 'PICKUP', fee: 0, distanceKm: null };
+    return { status: 'PICKUP', fee: 0, distanceKm: null, method: 'straight' };
   }
-  const dist = CURRENT_GPS ? calcDistanceKm(SHOP_COORDS.lat, SHOP_COORDS.lng, CURRENT_GPS.lat, CURRENT_GPS.lng) : null;
+  const dist = CURRENT_GPS
+    ? (CURRENT_ROUTE_DISTANCE_KM != null
+        ? CURRENT_ROUTE_DISTANCE_KM
+        : calcDistanceKm(SHOP_COORDS.lat, SHOP_COORDS.lng, CURRENT_GPS.lat, CURRENT_GPS.lng))
+    : null;
+  const method = CURRENT_ROUTE_DISTANCE_KM != null ? 'road' : 'straight';
   if (subtotal < 100) {
-    return { status: 'BELOW_MIN', fee: 0, minOrder: 100, distanceKm: dist };
+    return { status: 'BELOW_MIN', fee: 0, minOrder: 100, distanceKm: dist, method };
   }
   if (dist === null) {
-    return { status: 'NO_GPS', fee: 0, distanceKm: null };
+    return { status: 'NO_GPS', fee: 0, distanceKm: null, method };
   }
   if (dist > 13) {
-    return { status: 'OUT_OF_RANGE', fee: 0, distanceKm: dist };
+    return { status: 'OUT_OF_RANGE', fee: 0, distanceKm: dist, method };
   }
   if (dist <= 6) {
-    return { status: 'OK', fee: subtotal >= 200 ? 25 : 39, distanceKm: dist };
+    return { status: 'OK', fee: subtotal >= 200 ? 25 : 39, distanceKm: dist, method };
   }
-  return { status: 'OK', fee: subtotal >= 200 ? 59 : 70, distanceKm: dist };
+  return { status: 'OK', fee: subtotal >= 200 ? 59 : 70, distanceKm: dist, method };
 }
 
 function updateDeliverySummaryUI() {
@@ -1676,14 +1710,35 @@ function toggleMapPicker() {
 
 function setGpsCoordinates(lat, lng, autoFillAddress = false) {
   CURRENT_GPS = { lat, lng };
-  const distKm = calcDistanceKm(SHOP_COORDS.lat, SHOP_COORDS.lng, lat, lng);
+  CURRENT_ROUTE_DISTANCE_KM = null;
+  CURRENT_DISTANCE_METHOD = 'straight';
+  const straightKm = calcDistanceKm(SHOP_COORDS.lat, SHOP_COORDS.lng, lat, lng);
+  const seq = ++ROUTE_FETCH_SEQ;
 
   // Cart GPS elements (แสดงผลตามรูปที่กำหนด)
   const coordsDisplay = document.getElementById('gpsCoordsDisplay');
   if (coordsDisplay) {
-    coordsDisplay.textContent = `พิกัด GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (ห่างจากร้าน ~${distKm.toFixed(1)} กม.)`;
+    coordsDisplay.textContent = `พิกัด GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (กำลังคำนวณระยะทางตามถนน...)`;
     coordsDisplay.classList.remove('hidden');
   }
+
+  fetchRoadDistanceKm(lat, lng).then(roadKm => {
+    if (seq !== ROUTE_FETCH_SEQ || !CURRENT_GPS) return;
+    if (roadKm !== null) {
+      CURRENT_ROUTE_DISTANCE_KM = roadKm;
+      CURRENT_DISTANCE_METHOD = 'road';
+      if (coordsDisplay) {
+        coordsDisplay.textContent = `พิกัด GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (ระยะทางตามถนน ~${roadKm.toFixed(1)} กม.)`;
+      }
+    } else {
+      CURRENT_ROUTE_DISTANCE_KM = null;
+      CURRENT_DISTANCE_METHOD = 'straight';
+      if (coordsDisplay) {
+        coordsDisplay.textContent = `พิกัด GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)} (ระยะทางโดยประมาณ ~${straightKm.toFixed(1)} กม.)`;
+      }
+    }
+    updateDeliverySummaryUI();
+  });
 
   const mapLink = document.getElementById('gpsMapLink');
   if (mapLink) {
